@@ -620,6 +620,50 @@ dialog.albModal::backdrop{background:#14261fd1;backdrop-filter:blur(4px)}
 .miss p{font-size:13px!important}.miss .familyRow{padding:12px 7px}.miss .familyRow small{overflow-wrap:anywhere}
 .portraitButton{line-height:0;border-radius:50%}
 .relOther select{margin-top:8px}
+
+.edDate{min-width:0}
+.edDate>header{display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:14px;font-weight:500;line-height:1.4}
+.edDate>header label,.edDate .edOriginal label{display:flex;align-items:center;gap:7px;min-height:32px;font-size:13px;line-height:1.35;font-weight:400;cursor:pointer}
+.edDate>header label{color:var(--muted)}
+.edDate .edOriginal{background:#f7eed8;color:#624e2e;margin:5px 0 9px;padding:10px 12px 6px;border:1px solid #e5d4ad;border-radius:10px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.edDate .edOriginal small{display:block;color:inherit;margin:3px 0}
+.edDate input[type=checkbox]{accent-color:var(--green);width:18px;height:18px;flex:none;margin:0}
+.edDate>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.65fr);gap:8px}
+.edDate input[type=text]{text-align:center;width:100%;min-width:0;font-variant-numeric:tabular-nums}
+@media(max-width:365px){.edDate>header label,.edDate>header{font-size:13px}.edDate>header label{gap:5px}}
+
+.editLink{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 13px;border:1px solid #bfaf91;border-radius:10px;font-size:14px;color:#204b40;background:#fffdf5}
+.editLink:hover{background:#eee7d5}
+#panel.profile .modalHead .ib:last-child{margin-left:6px}
+#profileEditor{gap:13px}
+#profileEditor .relFor{padding-bottom:15px;border-bottom:1px solid #dfd4bc}
+#profileEditor .relFor small{margin-top:3px}
+#profileEditor .relFor .avatar{box-shadow:0 0 0 2px #fffdf7,0 0 0 3px #bca475}
+#profileEditor .relDead{padding-top:2px;font-size:15px}
+#profileEditor h3{font-size:20px;padding-top:18px;border-top:1px solid var(--line);margin-top:3px}
+#profileEditor .editTip{font-size:12px;line-height:1.45;margin-top:-6px}
+#profileEditor .relFoot{padding-top:10px;box-shadow:0 -8px 12px #faf6ebee;border-top:1px solid #dfd4bc}
+#profileEditor .editActions{display:grid;grid-template-columns:1fr 1.8fr;align-items:stretch;gap:11px}
+#profileEditor .editActions button{min-height:44px}
+#profileEditor .relError{padding-bottom:9px}
+#profileEditor :is(textarea,input,select){scroll-margin-block:90px}
+#deathEdit{padding:9px 14px 14px;border:1px solid #d9ceb7;background:#f5edde;border-radius:12px}
+.mReview{margin:18px 0}
+.mReview h3{margin-bottom:9px}
+.mPerson{border:1px solid var(--line);padding:13px 14px;border-radius:12px;background:#fffdf7;margin:10px 0;overflow-wrap:anywhere}
+.mPerson h4{font:400 17px/1.35 var(--serif);margin:0 0 6px}
+.mRow{display:flex;gap:10px;padding:12px 0 7px;border-top:1px solid #e4dac6;cursor:pointer}
+.mRow input{width:19px;height:19px;accent-color:var(--green);margin:1px 0;flex:none}
+.mRow b,.mRow small{display:block;font-size:13px;line-height:1.45}
+.mRow small{font-size:13px;margin-top:5px;white-space:pre-line}
+.mOld{color:var(--muted)}.mRow .mWarn{color:#924526}
+.mRow:has(input:checked) .mNew{font-weight:700}
+.mFoot{position:sticky;bottom:0;background:#faf6eb;box-shadow:0 -6px 12px #faf6ebef;padding:8px 0 max(8px,var(--foot))}
+#panel .mFoot .assign,#panel .mFoot .switchMe{margin:2px 0}
+@media(max-width:719px){#panel.editor{height:calc(100% - var(--safe) - 16px)}}
+@media(max-width:375px){#profileEditor{padding:12px 14px 0}#panel.profile .modalHead{padding-inline:8px}#panel.profile .modalHead h2{font-size:18px}.editLink{gap:5px;font-size:13px;padding:0 9px}#profileEditor .editActions{gap:8px}}
+.merge .pBody>p,.mReview>p{margin:12px 0;font-size:14px;line-height:1.55;color:var(--muted)}
+.merge h3:first-child{margin-top:8px}
 </style>
 <!--
 Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
@@ -904,7 +948,7 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
-<meta name="yuch-version" content="drevo-0.2.1">
+<meta name="yuch-version" content="drevo-0.3.1">
 <meta name="theme-color" content="#132b30"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Древо">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png"><link rel="shortcut icon" href="./favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -963,6 +1007,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div id="toast" role="status"></div>
 <script>'use strict';
 const INK={
+  edit:'<path d="M14.5 5.5l4 4M5 15l-1.4 5.4L9 19 20.3 7.7a2.8 2.8 0 0 0-4-4L5 15Z"/>',
   tree:'<rect x="9" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="16" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M12 8v4m-7 4v-4h14v4"/>',
   users:'<circle cx="9" cy="7.5" r="3.5"/><path d="M1.5 20v-1.3c0-3 3-5 7.5-5s7.5 2 7.5 5V20m-1-16a3.5 3.5 0 0 1 0 7m2 3q5 1 5 6"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h.2m3.8 0h.2m3.8 0h.2M8 17h.2m3.8 0h.2"/>',
@@ -1171,6 +1216,9 @@ function validateBook(data){
  for(const p of data.people){
   if(!Number.isSafeInteger(p.id)||p.id<=0||people.has(p.id)||!['M','F','U'].includes(p.sex)||!validDate(p.born)||p.died&&!validDate(p.died))throw Error('Запись');
   if(['first','given','surname','maiden','note','job','city'].some(k=>typeof p[k]!=='string'))throw Error('Поле');
+  if(['cause','deathCity','warning'].some(k=>p[k]!=null&&typeof p[k]!=='string'))throw Error('Поле');
+  if(p.residences!=null&&(!Array.isArray(p.residences)||p.residences.some(v=>typeof v!=='string')))throw Error('Места проживания');
+  if(p.edited!=null&&(!p.edited||typeof p.edited!=='object'||Array.isArray(p.edited)||Object.values(p.edited).some(v=>typeof v!=='string'||v.length>60)))throw Error('История правок');
   people.add(p.id);
  }
  for(const f of data.fams){
@@ -1215,21 +1263,95 @@ function mergedBook(incoming){
  validateBook(out);
  return {out,added:newIds.length,links:changes,conflicts,photos:allPics.size-here.pics.length,tags};
 }
+function profilePatches(incoming){
+ const base=new Map(archiveData.people.map(p=>[p.id,p])), patches=[];
+ for(const p of incoming.people){
+  const local=person(p.id),orig=base.get(p.id);
+  if(!local)continue;
+  for(const [key,label,fields] of editParts){
+   if(!p.edited?.[key]||!editPartDiff(local,p,fields))continue;
+   const conflict=orig?editPartDiff(local,orig,fields):!!local.edited?.[key];
+   patches.push({from:p,local,key,label,fields,conflict});
+  }
+ }
+ return patches;
+}
+function mergeSelected(m,selected){
+ const changes=new Map();
+ for(const [i,ed] of m.patches.entries()){
+  if(!selected.has(i))continue;
+  const {local,from,fields,key}=ed;
+  const p=changes.get(local.id)||{...local,edited:{...local.edited}};
+  for(const k of fields){
+   if(k in from)p[k]=from[k];else delete p[k];
+  }
+  p.edited[key]=from.edited[key];changes.set(p.id,p);
+ }
+ for(const p of changes.values()){
+  const old=person(p.id);
+  if(!sameEntry(old.born,p.born)||!sameEntry(old.died,p.died)){
+   try{profileChronology(p)}catch(e){throw Error(p.first+' '+p.surname+'. '+e.message)}
+   updateWarning(p);
+  }
+ }
+ const people=m.out.people.map(p=>changes.get(p.id)||p);
+ const result=model(people,updatedFamilies(m.out.people,people,m.out.fams),m.out.pics);
+ validateBook(result);return result;
+}
+function patchText(p,key){
+ switch(key){
+  case 'name':return esc(p.first);
+  case 'sex':return p.sex==='F'?'Женский':p.sex==='M'?'Мужской':'Не указан';
+  case 'born':return dateText(p.born);
+  case 'death':return p.died?[dateText(p.died),esc(p.deathCity||''),esc(p.cause||'')].filter(Boolean).join(' · '):'Сведений о смерти нет';
+  case 'residences':return esc((p.residences||[]).join(', '))||'—';
+  default:return esc(p[key]||'—');
+ }
+}
+function patchReview(list){
+ if(!list.length)return '';
+ const groups=new Map();
+ list.forEach((patch,i)=>{
+  const {from,local,key,label,conflict}=patch;
+  if(!groups.has(local.id))groups.set(local.id,[]);
+  groups.get(local.id).push('<label class="mRow"><input type="checkbox" data-merge="'+i+'" '+(conflict?'':'checked')+' onchange="updateMergeButton()"><span><b>'+esc(label)+'</b>'+
+   '<small class="mOld">У вас — '+patchText(local,key)+'</small><small class="mNew">В файле — '+patchText(from,key)+'</small>'+
+   (conflict?'<small class="mWarn">Вы уже меняли эти данные</small>':'')+'</span></label>');
+ });
+ return '<div class="mReview"><h3>Правки в профилях · '+groups.size+'</h3><p>Отметьте поля, которые хотите принять. Остальные останутся как у вас.</p>'+
+  [...groups].map(([id,rows])=>'<section class="mPerson"><h4>'+full(person(id))+' · '+yearText(person(id))+'</h4>'+rows.join('')+'</section>').join('')+'</div>';
+}
+function updateMergeButton(){
+ const m=pendingMerge;
+ if(!m||!$('#applyBook'))return;
+ const selected=$$('[data-merge]:checked').length;
+ $('#applyBook').disabled=!(m.added+m.links+m.photos+m.tags+selected);
+ $('#applyBook').textContent=selected?'Принять изменения ('+selected+')':'Принять дополнения';
+}
 async function importBook(input){
  const file=input.files?.[0];if(!file)return;input.value='';
  try{
   const data=await unseal(JSON.parse(await file.text()),sessionKey,'backup');
+  if(!input.isConnected||!sessionKey)return;
   validateBook(data);
-  const m=mergedBook(data);pendingMerge=m;
-  showPanel('settings',hdr('Дополнить архив','openManage()')+'<div class="pBody"><h3>Новые сведения</h3><p>Профили — '+m.added+'<br>Связи — '+m.links+'<br>Фотографии — '+m.photos+'<br>Отметки на снимках — '+m.tags+'</p>'+(m.conflicts?'<p>Противоречивые связи ('+m.conflicts+') пропущены. Существующие записи останутся без изменений.</p>':'')+'<p>Совпадения определяются по номеру записи. Если двое родственников независимо создали карточки одного человека, возможны повторы.</p><button class="primary switchMe" onclick="acceptAdditions()" '+(!(m.added+m.links+m.photos+m.tags)?'disabled':'')+'>Добавить в моё древо</button><button class="assign" onclick="openManage()">Отмена</button></div>','Объединение архивов');
+  const m=mergedBook(data);m.patches=profilePatches(data);pendingMerge=m;
+  const additions=m.added+m.links+m.photos+m.tags;
+  const summary=additions?'<h3>Новые сведения</h3><p>Профили — '+m.added+'<br>Связи — '+m.links+'<br>Фотографии — '+m.photos+'<br>Отметки на снимках — '+m.tags+'</p>':!m.patches.length?'<p>Новых данных для добавления нет.</p>':'';
+  showPanel('merge',hdr('Проверка изменений','openManage()')+'<div class="pBody">'+summary+(m.conflicts?'<p>Противоречивые связи ('+m.conflicts+') будут пропущены.</p>':'')+
+   (m.added?'<p>Если двое родственников независимо создали карточки одного человека, возможны повторы.</p>':'')+
+   patchReview(m.patches)+'<div class="mFoot"><p id="mergeError" class="relError" role="alert" hidden></p><button id="applyBook" class="primary switchMe" onclick="acceptAdditions()">Принять дополнения</button><button class="assign" onclick="openManage()">Отмена</button></div></div>','Проверка изменений');
+  updateMergeButton();
  }catch{toast('Файл не подходит для этой семьи, повреждён или содержит противоречивые связи.')}
 }
 async function acceptAdditions(){
- if(!pendingMerge)return;
+ if(!pendingMerge||writePending)return;
+ const error=$('#mergeError');error.hidden=true;
  try{
-  const d=pendingMerge.out;await persist(d);updatePeople(d.people,d.fams);
-  initAlbum(d.pics);pendingMerge=null;closePanel();allTree();toast('Дополнения внесены');
- }catch(e){toast(e.message)}
+  const d=mergeSelected(pendingMerge,new Set($$('[data-merge]:checked').map(x=>+x.dataset.merge)));
+  panel.inert=true;await persist(d);updatePeople(d.people,d.fams);
+  initAlbum(d.pics);pendingMerge=null;closePanel();allTree();toast(dbConn?'Изменения сохранены':'Правки временные. Сохраните файл архива.');
+ }catch(e){error.textContent=e.message;error.hidden=false}
+ finally{panel.inert=false}
 }
 function importNotes(){
  const notes=archiveData?.missing||[];
@@ -1238,7 +1360,7 @@ function importNotes(){
 }
 function openManage(){
  pendingMerge=null;
- showPanel('settings',hdr('Семейный архив')+'<div class="pBody"><div class="summaryBox"><b>'+humans(PEOPLE.length)+'</b><span>'+photoRecords().length+' фото</span></div><p>'+(dbConn?'Добавления сохраняются в этом браузере в зашифрованном виде.':'В этом браузере недоступна запись на устройство. Перед выходом обязательно сохраните файл.')+'</p>'+importNotes()+'<h3>Обмен дополнениями</h3><p>Сохраните файл и передайте его родным. Чтобы добавить сведения, откройте файл в этой же версии «Древа» с тем же паролем.</p><button class="primary switchMe" id="exportBook" onclick="exportBook()">Сохранить файл архива</button><p>В файле будут профили, связи, отметки и новые фото. Снимки из исходного альбома уже есть в приложении.</p><button class="assign" onclick="document.getElementById(\'backupInput\').click()">Принять дополнения</button><input type="file" hidden id="backupInput" onchange="importBook(this)"><button class="assign logout" onclick="lockApp()">Выйти и заблокировать</button></div>','Семейный архив');
+ showPanel('settings',hdr('Семейный архив')+'<div class="pBody"><div class="summaryBox"><b>'+humans(PEOPLE.length)+'</b><span>'+photoRecords().length+' фото</span></div><p>'+(dbConn?'Правки хранятся в зашифрованном виде только в этом браузере по этому адресу. У родных своя копия. До очистки данных или смены устройства сохраните файл архива.':'В этом браузере недоступна запись на устройство. Перед выходом обязательно сохраните файл.')+'</p>'+importNotes()+'<h3>Копия и перенос</h3><p>Откройте файл в «Древе» версии 0.3 или новее с тем же паролем. Перед переносом вы сможете выбрать правки для каждого профиля.</p><button class="primary switchMe" id="exportBook" onclick="exportBook()">Сохранить файл архива</button><p>В файле будут профили, связи, отметки и новые фото. Снимки из исходного альбома уже есть в приложении.</p><button class="assign" onclick="document.getElementById(\'backupInput\').click()">Принять дополнения и правки</button><input type="file" hidden id="backupInput" onchange="importBook(this)"><button class="assign logout" onclick="lockApp()">Выйти и заблокировать</button></div>','Семейный архив');
 }
 async function login(pass){
  if(!globalThis.crypto?.subtle)throw Error('Откройте файл в обычном браузере или по HTTPS.');
@@ -1338,13 +1460,14 @@ function showPanel(kind,html,title,wide=false){
  panel.focus({preventScroll:true});
 }
 function closePanel(){
- if(shade.hidden)return;
+ if(shade.hidden||panel.inert&&writePending)return;
+ if(modalKind==='merge')pendingMerge=null;
  modalKind='';shade.hidden=true;panel.innerHTML='';activeId=0;trail=[];$('#top').inert=content.inert=false;
  if(lastElement?.isConnected)lastElement.focus({preventScroll:true});
 }
 const closer=()=>iconsize('close','Закрыть карточку','closePanel()');
-function hdr(title,cb=''){
- return '<div class="modalHead">'+(cb?iconsize('back','Назад',cb):'')+'<h2>'+title+'</h2>'+closer()+'</div>';
+function hdr(title,cb='',extras=''){
+ return '<div class="modalHead">'+(cb?iconsize('back','Назад',cb):'')+'<h2>'+title+'</h2>'+extras+closer()+'</div>';
 }
 function profile(id){
  if(modalKind==='profile'&&activeId!==id)trail.push({id:activeId,y:panel.scrollTop});
@@ -1369,13 +1492,13 @@ function drawProfile(id){
  if(selfId&&id!==selfId&&r.length){
   kin='<details class="kin"><summary>'+ico('route',18)+'<span>'+describe(selfId,id)+'</span>'+ico('down',16)+'</summary><div class="kinPath">'+r.map((i,index)=>'<button onclick="profile('+i+')">'+avatar(person(i),31)+'<span>'+full(person(i))+'</span><small>'+(index===0?'Я':describe(r[index-1],i))+'</small></button>').join('')+'</div></details>';
  }
- showPanel('profile',hdr('Профиль',trail.length?'goTrail()':'')+
+ showPanel('profile',hdr('Профиль',trail.length?'goTrail()':'','<button class="editLink" aria-label="Редактировать профиль" onclick="editProfile('+id+')">'+ico('edit',17)+' Изменить</button>')+
   '<div class="pTop"><button class="portraitButton" aria-label="'+(getPortrait(id)?'Открыть портрет':'Добавить фото')+'" onclick="viewPortrait('+id+')">'+avatar(p,84)+'</button><h2>'+esc(p.first)+' '+esc(p.surname)+'</h2>'+(p.maiden?'<div class="birthName">При рождении — '+esc(p.maiden)+'</div>':'')+
   '<div class="pAge">'+ageText+(id===selfId?' · Это я':'')+'</div>'+
   (t?'<div class="snap">В '+timeYear+' году · '+atYear(p,timeYear)+'</div>':'')+
   '<button class="primary" onclick="focusTree('+id+')">'+ico('tree',18)+' Построить древо</button></div>'+
   '<div class="pBody">'+kin+'<section class="lifeFacts">'+detail('Рождение',dateText(p.born)+(p.city?'<br>'+esc(p.city):''))+
-  (p.died?detail('Смерть',dateText(p.died)+(p.deathCity?'<br>'+esc(p.deathCity):'')):'')+(p.job?detail('Профессия',esc(p.job)):'')+(p.residences?.length?detail('Места проживания',[...new Set(p.residences)].map(esc).join('<br>')):'')+(p.warning?'<p class="dateWarn">'+esc(p.warning)+'</p>':'')+'</section>'+
+  (p.died?detail('Смерть',dateText(p.died)+(p.deathCity?'<br>'+esc(p.deathCity):'')):'')+(p.died&&p.cause?detail('Причина смерти',esc(p.cause)):'')+(p.job?detail('Профессия',esc(p.job)):'')+(p.residences?.length?detail('Места проживания',[...new Set(p.residences)].map(esc).join('<br>')):'')+(p.warning?'<p class="dateWarn">'+esc(p.warning)+'</p>':'')+'</section>'+
   relativeButtons(id)+albumSection(id)+'<h3>Семья</h3><div class="family">'+(linked.map(i=>relationRow(person(i),describe(id,i))).join('')||'<p class="emptyBirth">Родные пока не указаны</p>')+'</div>'+
   (p.note?'<h3>Из семейных записей</h3><p class="bio">'+esc(p.note)+'</p>':'')+
   (id!==selfId?'<button class="assign" onclick="setMe('+id+')">'+ico('home',17)+' Выбрать как свой профиль</button>':'')+'</div>',full(p));
@@ -1388,7 +1511,7 @@ function setMe(id){
 }
 function settings(){
  const p=person(selfId);
- showPanel('settings',hdr('Мой профиль')+'<div class="pBody">'+(p?'<div class="family">'+relationRow(p,'Открыть профиль')+'</div>':'<p>Вы просматриваете семейный архив. Выберите себя, чтобы увидеть своё древо и степень родства.</p>')+'<button class="primary switchMe" onclick="finder(true)">'+(p?'Выбрать другой профиль':'Выбрать себя')+'</button>'+(p?'<button class="assign" onclick="setMe(0)">Смотреть без своего профиля</button><p>Кнопка «Моё древо» и степень родства привязаны к вашему профилю. Просмотр других ветвей его не меняет.</p>':'')+'<button class="assign" onclick="openManage()">Семейный архив</button><button class="assign logout" onclick="lockApp()">Выйти и заблокировать</button><h3>О древе</h3><p>В архиве '+humans(PEOPLE.length)+'. Пунктир соединяет бывших супругов. Добавления сохраняются на этом устройстве.</p><div class="studio"><img width="45" alt="" src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBmaWxsPSIjZTNjNDg4Ij4KPGRlZnM+CjxwYXRoIGlkPSJsZiIgZD0iTTAgMFEtNi03IDAtMTRRNi03IDAgMCIvPgo8ZyBpZD0ic2lkZSI+CjxwYXRoIGQ9Ik00OSA2NFE0OCA0MyAzNSAzNVE0NiA0MCA0OSA1MlE1MCA0NCA1MCAyM0w1NCA2MFoiLz4KPHBhdGggZD0iTTQ5IDcwUTQ2IDU4IDIzIDUzUTM3IDU0IDQ1IDU5UTQ0IDU0IDM4IDQ5UTQ5IDU0IDUyIDY1WiIvPgo8cGF0aCBkPSJNNDkgNzZRNDUgNjcgMjMgNjhRNDAgNjQgNDcgNjlaIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzOSAzMCkgcm90YXRlKC0yMCkgc2NhbGUoLjk4KSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzEgMzQpIHJvdGF0ZSgtNDkpIHNjYWxlKDEuMDQpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNSA0NSkgcm90YXRlKC01OCkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4IDQ1KSByb3RhdGUoLTkxKSBzY2FsZSgxLjEyKSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjAgMzkpIHJvdGF0ZSgtMzIpIHNjYWxlKC42OCkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIxIDU0KSByb3RhdGUoLTgwKSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzIgNjIpIHJvdGF0ZSgtODApIHNjYWxlKC43MikiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIzIDYyKSByb3RhdGUoLTk3KSBzY2FsZSguODgpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNSA3Mykgcm90YXRlKC0xMTQpIHNjYWxlKC45KSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDMgNDApIHJvdGF0ZSgtNCkgc2NhbGUoLjYpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyOSAxOSkgcm90YXRlKC0xNikgc2NhbGUoLjU3KSIvPgo8Y2lyY2xlIGN4PSIzNCIgY3k9IjUzIiByPSIyIi8+PGNpcmNsZSBjeD0iMTQiIGN5PSI3MCIgcj0iMS44Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIxMiIgcj0iMS42Ii8+PGNpcmNsZSBjeD0iOSIgY3k9IjQzIiByPSIyIi8+CjwvZz48L2RlZnM+Cjx1c2UgaHJlZj0iI3NpZGUiLz48dXNlIGhyZWY9IiNzaWRlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDAgMCkgc2NhbGUoLTEgMSkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUwIDIxKSBzY2FsZSgxLjE4KSIvPgo8cGF0aCBkPSJNNDYgNTdDNTAgODMgMzkgODEgMjEgODZDMzQgODYgMzkgODQgNDIgODRMMzUgOTJMNDkgODRMNTAgOTVMNTIgODVMNjcgOTJMNTkgODRMODAgODZDNTggODAgNTEgODIgNTQgNTdaIi8+Cjwvc3ZnPgo=">© Студия ЮЧ<br>2026</div></div>','Мой профиль');
+ showPanel('settings',hdr('Мой профиль')+'<div class="pBody">'+(p?'<div class="family">'+relationRow(p,'Открыть профиль')+'</div>':'<p>Вы просматриваете семейный архив. Выберите себя, чтобы увидеть своё древо и степень родства.</p>')+'<button class="primary switchMe" onclick="finder(true)">'+(p?'Выбрать другой профиль':'Выбрать себя')+'</button>'+(p?'<button class="assign" onclick="setMe(0)">Смотреть без своего профиля</button><p>Кнопка «Моё древо» и степень родства привязаны к вашему профилю. Просмотр других ветвей его не меняет.</p>':'')+'<button class="assign" onclick="openManage()">Семейный архив</button><button class="assign logout" onclick="lockApp()">Выйти и заблокировать</button><h3>О древе</h3><p>В архиве '+humans(PEOPLE.length)+'. Пунктир соединяет бывших супругов. Изменения хранятся в этом браузере. Сохраните копию через «Семейный архив» перед сменой устройства или очисткой данных.</p><div class="studio"><img width="45" alt="" src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBmaWxsPSIjZTNjNDg4Ij4KPGRlZnM+CjxwYXRoIGlkPSJsZiIgZD0iTTAgMFEtNi03IDAtMTRRNi03IDAgMCIvPgo8ZyBpZD0ic2lkZSI+CjxwYXRoIGQ9Ik00OSA2NFE0OCA0MyAzNSAzNVE0NiA0MCA0OSA1MlE1MCA0NCA1MCAyM0w1NCA2MFoiLz4KPHBhdGggZD0iTTQ5IDcwUTQ2IDU4IDIzIDUzUTM3IDU0IDQ1IDU5UTQ0IDU0IDM4IDQ5UTQ5IDU0IDUyIDY1WiIvPgo8cGF0aCBkPSJNNDkgNzZRNDUgNjcgMjMgNjhRNDAgNjQgNDcgNjlaIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzOSAzMCkgcm90YXRlKC0yMCkgc2NhbGUoLjk4KSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzEgMzQpIHJvdGF0ZSgtNDkpIHNjYWxlKDEuMDQpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNSA0NSkgcm90YXRlKC01OCkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4IDQ1KSByb3RhdGUoLTkxKSBzY2FsZSgxLjEyKSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjAgMzkpIHJvdGF0ZSgtMzIpIHNjYWxlKC42OCkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIxIDU0KSByb3RhdGUoLTgwKSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzIgNjIpIHJvdGF0ZSgtODApIHNjYWxlKC43MikiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIzIDYyKSByb3RhdGUoLTk3KSBzY2FsZSguODgpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNSA3Mykgcm90YXRlKC0xMTQpIHNjYWxlKC45KSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDMgNDApIHJvdGF0ZSgtNCkgc2NhbGUoLjYpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyOSAxOSkgcm90YXRlKC0xNikgc2NhbGUoLjU3KSIvPgo8Y2lyY2xlIGN4PSIzNCIgY3k9IjUzIiByPSIyIi8+PGNpcmNsZSBjeD0iMTQiIGN5PSI3MCIgcj0iMS44Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIxMiIgcj0iMS42Ii8+PGNpcmNsZSBjeD0iOSIgY3k9IjQzIiByPSIyIi8+CjwvZz48L2RlZnM+Cjx1c2UgaHJlZj0iI3NpZGUiLz48dXNlIGhyZWY9IiNzaWRlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDAgMCkgc2NhbGUoLTEgMSkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUwIDIxKSBzY2FsZSgxLjE4KSIvPgo8cGF0aCBkPSJNNDYgNTdDNTAgODMgMzkgODEgMjEgODZDMzQgODYgMzkgODQgNDIgODRMMzUgOTJMNDkgODRMNTAgOTVMNTIgODVMNjcgOTJMNTkgODRMODAgODZDNTggODAgNTEgODIgNTQgNTdaIi8+Cjwvc3ZnPgo=">© Студия ЮЧ<br>2026</div></div>','Мой профиль');
 }
 function yearInfo(){
  showPanel('explainer',hdr('Машина времени')+'<div class="pBody"><p>На схеме остаются все, кто жил хотя бы часть выбранного года. Указан возраст на 31 декабря, а в год смерти — на день смерти. Для текущего года возраст рассчитан на сегодня.</p><p>Знак ≈ означает, что известен только год рождения или смерти. При неизвестном годе рождения профиль не попадает в этот режим. Если смерть отмечена без года, учитываем только год рождения. При отсутствии сведений о смерти показ ограничен 120 годами от рождения.</p><p>Связи показывают родство по семейным записям. Если год брака неизвестен, линия между родителями появляется с рождением первого ребёнка в этой ветви.</p><p>Нажмите на год, чтобы выбрать его из списка. Кнопка воспроизведения запускает ход времени.</p></div>','Машина времени');
@@ -2155,13 +2278,14 @@ function ancestors(id){
   const short = 'янв фев мар апр мая июн июл авг сен окт ноя дек'.split(' ');
   const days = 'Пн Вт Ср Чт Пт Сб Вс'.split(' ');
   let mode = 'month', year, month, selected=0, archiveOpen = false;
+  const calDate=(y,m,d)=>{const dt=new Date(2000,0,1,12);dt.setFullYear(y,m,d);return dt};
   const value = (y,m,d) => y*10000+m*100+d;
   const fmt = (n,a,b,c) => n+' '+(n%100>=11 && n%100<=14 ? c : n%10===1 ? a : n%10>=2 && n%10<=4 ? b : c);
   const years = n => fmt(n,'год','года','лет');
   const count = n => fmt(n,'событие','события','событий');
   const dot = k => '<i class="cal-dot cal-'+k+'"></i>';
   const dayname = e => e.date.d+' '+gen[e.date.m-1];
-  const getYear = (base,y) => base.filter(e=> e.date.y<=y && !(e.date.m===2 && e.date.d===29 && new Date(y,2,0).getDate()!==29))
+  const getYear = (base,y) => base.filter(e=> e.date.y<=y && !(e.date.m===2 && e.date.d===29 && calDate(y,2,0).getDate()!==29))
     .map(e=>{
       const {date,p,death}=e;
       const when=value(y,date.m,date.d), delta=y-date.y;
@@ -2182,7 +2306,7 @@ function ancestors(id){
   const picker = (type,names,current,label) => `<label class="cal-pick">${names.find(([v])=>v===current)[1]}${ico('chev',14)}
     <select data-pick="${type}" aria-label="${label}">${names.map(([v,t])=>`<option value="${v}" ${v===current?'selected':''}>${t}</option>`).join('')}</select></label>`;
   function monthGrid(events,stamp) {
-    const nDays=new Date(year,month,0).getDate(), offset=(new Date(year,month-1,1).getDay()+6)%7;
+    const nDays=calDate(year,month,0).getDate(), offset=(calDate(year,month-1,1).getDay()+6)%7;
     let grid=days.map(d=>'<span class="cal-wd">'+d+'</span>').join('');
     for(let i=0;i<offset;i++) grid+='<span></span>';
     for(let d=1;d<=nDays;d++){
@@ -2217,7 +2341,7 @@ function ancestors(id){
     }
     const known=raw.filter(e=>e.date.d && e.date.m), partial=raw.filter(e=>!e.date.d || !e.date.m);
     const min=Math.min(cy,...raw.map(e=>e.date.y).filter(Boolean)), max=cy+10;
-    year=Math.max(min,Math.min(year,max));
+    year=Math.max(min,Math.min(year,max));if(selected>calDate(year,month,0).getDate())selected=0;
     const period=mode==='month'?'месяц':'год';
     const nav=`<div class="cal-nav">
       ${button('move',-1,ico('left',19),'cal-arrow',`aria-label="Предыдущий ${period}" ${year===min&&(mode==='year'||month===1)?'disabled':''}`)}
@@ -2264,7 +2388,7 @@ function ancestors(id){
       if(act==='tab')mode=v;
       if(act==='move'){
         if(mode==='month'){
-          const next=new Date(year,month-1+Number(v),1);
+          const next=calDate(year,month-1+Number(v),1);
           month=next.getMonth()+1;year=next.getFullYear();
         }else year+=Number(v);
       }
@@ -2510,10 +2634,217 @@ function startResults(limit=24){
  if(hits.length>limit)$('#entries').insertAdjacentHTML('beforeend',moreBtn('startResults',limit,hits.length,24));
 }
 ;
-shade.addEventListener('click',e=>{if(e.target===shade)closePanel()});
+const editDates=(()=>{
+ const monthNames='январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь'.split(' ');
+ const units=[['d','ДД','День'],['m','ММ','Месяц'],['y','ГГГГ','Год']];
+ const suffix=prefix=>prefix==='b'?'рождения':'смерти';
+ const approx=date=>!!(date?.approx&&date.y&&!date.sourceYear);
+ function html(prefix,title,date){
+  const fields=units.map(([key,hint,label])=>{
+   const v=date?.[key]?String(date[key]).padStart(hint.length,'0'):'';
+   return '<input type="text" autocomplete="off" inputmode="numeric" name="'+prefix+key+'" maxlength="'+hint.length+'" placeholder="'+hint+'" aria-label="'+label+' '+suffix(prefix)+'" value="'+esc(v)+'">';
+  }).join('');
+  // Ranges, bounds and years with an unknown era cannot be represented by three numbers.
+  const original=date?.sourceYear?'<section class="edOriginal"><b>В GEDCOM — '+esc(date.label||date.sourceYear)+'</b><small>Чтобы оставить запись, не заполняйте поля. Новая дата заменит исходную.</small><label><input type="checkbox" name="'+prefix+'remove">Убрать исходную дату</label></section>':'';
+  return '<div class="relDate edDate" role="group" aria-label="'+esc(title)+'"><header><span>'+esc(title)+'</span><label><input type="checkbox" name="'+prefix+'approx" aria-label="Примерный год '+suffix(prefix)+'"'+(approx(date)?' checked':'')+'>Примерно</label></header>'+original+'<div>'+fields+'</div></div>';
+ }
+ function read(form,prefix,originalDate){
+  const field=k=>form.elements.namedItem(prefix+k);
+  const num=k=>String(field(k).value).trim();
+  const reject=(text,key)=>{
+   const error=new Error('Дата '+suffix(prefix)+'. '+text);
+   error.field=field(key);
+   throw error;
+  };
+  const [sd,sm,sy]=['d','m','y'].map(num);
+  const [d,m,y]=[sd,sm,sy].map(Number);
+  const rough=!!field('approx')?.checked;
+  const remove=!!field('remove')?.checked;
+  if(remove&&(sd||sm||sy))reject('Снимите отметку «Убрать исходную дату» или очистите поля.','remove');
+  if(!sd&&!sm&&!sy){
+   if(originalDate&&!remove&&!originalDate.d&&!originalDate.m&&!originalDate.y&&!rough)return originalDate;
+   if(rough&&!remove&&!approx(originalDate))reject('Укажите примерный год или снимите отметку «Примерно».','y');
+   return {y:0,m:0,d:0};
+  }
+  if(sy&&(!/^\d{4}$/.test(sy)||!y))reject('Введите год четырьмя цифрами.','y');
+  if(sm&&(!/^\d{1,2}$/.test(sm)||!m||m>12))reject('Укажите месяц от 1 до 12.','m');
+  if(sd&&(!/^\d{1,2}$/.test(sd)||!d||d>31))reject('Укажите день от 1 до 31.','d');
+  if(d&&!m)reject('Укажите месяц.','m');
+  if(m&&!d&&!y)reject('К месяцу добавьте день или год.','y');
+  if(rough&&(!y||m||d))reject('Отметка «Примерно» подходит только для года без дня и месяца.','approx');
+  if(originalDate&&!remove&&originalDate.y===y&&originalDate.m===m&&originalDate.d===d&&approx(originalDate)===rough)return originalDate;
+  if(d){
+   const check=new Date(0);
+   check.setUTCFullYear(y||2000,m-1,d);
+   if(check.getUTCMonth()!==m-1||check.getUTCDate()!==d)reject('Такого дня в этом месяце нет.','d');
+  }
+  const now=today();
+  if(y&&y*10000+m*100+d>now.y*10000+now.m*100+now.d)reject('Дата не может быть в будущем.',y>now.y?'y':m>now.m?'m':'d');
+  const result={y,m,d};
+  if(rough){result.approx=true;result.label='около '+y}
+  else if(!y)result.label=d+' '+months[m-1]+' (год неизвестен)';
+  else if(m&&!d)result.label=monthNames[m-1]+' '+y;
+  return result;
+ }
+ return {html,read};
+})();
+;
+const sameEntry=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const editParts=[
+ ['name','Имя и отчество',['first','given','unnamed']],
+ ['surname','Фамилия',['surname']],['maiden','Фамилия при рождении',['maiden']],
+ ['sex','Пол',['sex']],['born','Рождение',['born']],['city','Место рождения',['city']],
+ ['death','Сведения о смерти',['died','deathCity','cause']],
+ ['job','Профессия',['job']],['residences','Места проживания',['residences']],['note','Семейные записи',['note']]
+];
+function editPartDiff(p,q,fields){return fields.some(k=>!sameEntry(p[k],q[k]))}
+function profileChronology(p){
+ const b=p.born,e=p.died;
+ if(!b?.y||!e?.y)return;
+ const earliest=b.y*10000+(b.m||1)*100+(b.d||1);
+ const latest=e.y*10000+(e.m||12)*100+(e.d||31);
+ if(earliest>latest)throw Error('Дата смерти раньше даты рождения. Проверьте обе даты.');
+}
+function updateWarning(p){
+ if(!p.warning)return;
+ if(p.warning.includes('не указана эра')&&!p.born?.sourceYear&&!p.died?.sourceYear)delete p.warning;
+ else if(p.warning.includes('год рождения родителя позже')&&p.born.y&&children(p.id).every(i=>!person(i).born.y||p.born.y<person(i).born.y)&&fatherMother(p.id).every(i=>!person(i).born.y||p.born.y>person(i).born.y))delete p.warning;
+}
+function editCandidate(p,form){
+ const el=k=>form.elements.namedItem(k),nv=k=>String(el(k)?.value??'');
+ const out={...p};
+ const setField=(k,orig=p[k]||'')=>{
+  const value=nv(k);
+  if(value===orig)return;
+  const val=k==='note'?value.trim():value.trim().replace(/\s+/g,' ');
+  if(val||['first','surname','maiden','job','city','note'].includes(k))out[k]=val;
+  else delete out[k];
+ };
+ for(const k of ['first','surname','maiden','job','city','note'])setField(k);
+ if(!out.first.trim()){
+  if(p.unnamed){out.first=p.first}
+  else{const e=Error('Укажите имя. Если имя неизвестно, так и напишите.');e.field=el('first');throw e}
+ }
+ if(out.first!==p.first){
+  delete out.unnamed;
+  const head=out.first.split(' (')[0];
+  out.given=(!out.surname&&head.length<=24)?head:/^(рав|раби|рабби|бат|сын|дочь|bat|брат|раввин)\s/i.test(out.first)?out.first.split(/\s+/).slice(0,2).join(' '):out.first.split(/\s+/)[0];
+ }
+ if(['F','M','U'].includes(nv('sex')))out.sex=nv('sex');
+ const homes=nv('residences');
+ if(homes!==(p.residences||[]).join('\n')){
+  const v=homes.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(v.length)out.residences=v;else delete out.residences;
+ }
+ out.born=editDates.read(form,'b',p.born);
+ if(el('dead').checked){
+  out.died=editDates.read(form,'e',p.died);
+  setField('deathCity');setField('cause');
+ }else if(p.died){
+  out.died=null;delete out.cause;delete out.deathCity;
+ }
+ if(!sameEntry(out.born,p.born)||!sameEntry(out.died,p.died)){
+  try{profileChronology(out)}catch(e){e.field=el('ey');throw e}
+  updateWarning(out);
+ }
+ return out;
+}
+function updatedFamilies(beforePeople,afterPeople,families){
+ const yearsFor=people=>new Map(people.map(p=>[p.id,p.born.y]));
+ const old=yearsFor(beforePeople),next=yearsFor(afterPeople);
+ function earliest(f,m){return f.children.reduce((min,id)=>{const y=m.get(id);return y&&(!min||y<min)?y:min},0)}
+ // The source contains six documented marriage years outside the GEDCOM marriage fields.
+ const fixed=new Set([17,77,78,79,102,231].map(i=>archiveData?.fams?.[i]).filter(Boolean).map(f=>[...f.pair].sort().join('/')));
+ return families.map(f=>{
+  if(f.marriage||fixed.has([...f.pair].sort().join('/'))||!f.children.some(i=>old.get(i)!==next.get(i)))return f;
+  const since=earliest(f,next);
+  return f.since===since||f.since&&earliest(f,old)!==f.since?f:{...f,since};
+ });
+}
+function refreshEdited(id){
+ const scroll=content.scrollTop;
+ header();
+ if(tab==='tree'&&root){
+  const prev=scene,prior={...trans},oldScroll=$('#stage')?.scrollTop;
+  renderTree(false);
+  if(prev&&scene&&prev.ids.size===scene.ids.size&&[...scene.ids].every(i=>prev.positions[i]?.x===scene.positions[i]?.x&&prev.positions[i]?.y===scene.positions[i]?.y)){
+   trans=prior;applyT();if(oldScroll)$('#stage').scrollTop=oldScroll;
+  }
+ }else if(tab==='tree')startResults(Math.max(24,$$('.familyCard').length));
+ else if(tab==='people')peopleResults(Math.max(60,$$('.entry').length));
+ else if(tab==='calendar')renderCalendar(true);
+ else if(tab==='album')renderAlbum();
+ content.scrollTop=scroll;
+ activeId=id;drawProfile(id);
+}
+function editProfile(id){
+ const p=person(id);if(!p||!sessionKey)return;
+ const field=(k,label,limit=160,placeholder='')=>'<label>'+label+'<input type="text" name="'+k+'" maxlength="'+limit+'" value="'+esc(p[k]||'')+'" placeholder="'+esc(placeholder)+'"></label>';
+ const area=(k,label,val,rows,max)=>'<label>'+label+'<textarea name="'+k+'" rows="'+rows+'" maxlength="'+max+'">'+esc(val)+'</textarea></label>';
+ const dead=!!p.died;
+ const body='<form id="profileEditor" class="relForm" autocomplete="off" method="dialog" novalidate>'+
+  '<div class="relFor">'+avatar(p,48)+'<div><b>'+full(p)+'</b><small>'+yearText(p)+'</small></div></div>'+
+  (!dbConn?'<p class="dateWarn">Хранилище браузера недоступно. Чтобы не потерять правки, до выхода сохраните файл через «Семейный архив».</p>':'')+
+  field('first','Имя и отчество',120,'Имя')+field('surname','Фамилия',120)+
+  editDates.html('b','Дата рождения',p.born)+
+  '<small class="editTip">Можно указать год, месяц и год, день и месяц или оставить дату пустой.</small>'+
+  '<label class="relDead"><input type="checkbox" name="dead" aria-controls="deathEdit" '+(dead?'checked':'')+'>Уже нет в живых</label>'+
+  '<fieldset id="deathEdit" '+(dead?'':'hidden disabled')+'>'+editDates.html('e','Дата смерти',p.died)+field('deathCity','Место смерти')+field('cause','Причина смерти',300)+'</fieldset>'+
+  '<h3>Сведения о человеке</h3>'+field('maiden','Фамилия при рождении',120)+
+  '<label>Пол<select name="sex"><option value="M" '+(p.sex==='M'?'selected':'')+'>Мужской</option><option value="F" '+(p.sex==='F'?'selected':'')+'>Женский</option>'+(p.sex==='U'?'<option value="U" selected>Не указан</option>':'')+'</select></label>'+
+  field('city','Место рождения')+field('job','Профессия',300)+
+  area('residences','Места проживания',(p.residences||[]).join('\n'),3,4000)+'<small class="editTip">Каждое место с новой строки</small>'+
+  area('note','Биография и семейные записи',p.note||'',6,20000)+
+  '<small class="editTip">'+(dbConn?'Правки сохранятся только в этом браузере.':'Изменения сохранятся до закрытия страницы.')+'</small>'+
+  '<div class="relFoot"><p class="relError" role="alert" hidden></p><div class="editActions"><button type="button" class="textBtn cancelEdit">Отмена</button><button type="submit" class="primary">'+ico('check',18)+' Сохранить</button></div></div></form>';
+ showPanel('editor','<div class="modalHead">'+iconsize('back','К профилю','cancelProfileEdit()')+'<h2>Редактирование</h2>'+iconsize('close','Закрыть','cancelProfileEdit()')+'</div>'+body,'Редактирование профиля');
+ const form=$('#profileEditor'),el=k=>form.elements.namedItem(k),err=form.querySelector('.relError'),save=form.querySelector('[type=submit]');
+ const status=el('dead'),end=$('#deathEdit');
+ let saving=false,dirty=false,confirmed='';
+ status.onchange=()=>{end.hidden=end.disabled=!status.checked};
+ form.oninput=()=>{dirty=true;err.hidden=true;confirmed=''};
+ form.cancelEdit=()=>{
+  if(saving)return;
+  if(dirty&&!window.confirm('Отменить несохранённые изменения?'))return;
+  drawProfile(id);
+ };
+ form.querySelector('.cancelEdit').onclick=form.cancelEdit;
+ form.onsubmit=async e=>{
+  e.preventDefault();if(saving||!sessionKey)return;
+  try{
+   const updated=editCandidate(p,form);
+   if(sameEntry(p,updated)){drawProfile(id);return}
+   const issues=[];
+   if(p.died&&!updated.died)issues.push('Из профиля будут убраны сведения о смерти.');
+   if(updated.born.y&&updated.born.y!==p.born.y){
+    if(fatherMother(id).some(i=>person(i).born.y>=updated.born.y)||children(id).some(i=>person(i).born.y&&person(i).born.y<=updated.born.y))issues.push('Год рождения не согласуется с датами родителей или детей.');
+   }
+   if(issues.length&&confirmed!==JSON.stringify(updated)){
+    confirmed=JSON.stringify(updated);err.textContent=issues.join(' ')+' Для подтверждения ещё раз нажмите «Сохранить».';
+    err.hidden=false;return;
+   }
+   const edits={...p.edited};
+   for(const [part,,keys] of editParts)if(editPartDiff(p,updated,keys))edits[part]=uid();
+   updated.edited=edits;
+   const people=PEOPLE.map(q=>q.id===id?updated:q);
+   saving=save.disabled=true;form.setAttribute('aria-busy','true');form.inert=true;
+   await commitFamily(people,updatedFamilies(PEOPLE,people,FAMS));
+   dirty=false;
+  }catch(ex){
+   err.textContent=ex.message||'Не удалось сохранить изменения.';err.hidden=false;
+   if(ex.field){ex.field.focus({preventScroll:true});ex.field.scrollIntoView({block:'center'})}
+   return;
+  }finally{saving=save.disabled=false;form.removeAttribute('aria-busy');form.inert=false}
+  refreshEdited(id);
+  toast(dbConn?'Профиль сохранён на этом устройстве':'Правки временные. Сохраните файл архива.');
+ };
+}
+function cancelProfileEdit(){$('#profileEditor')?.cancelEdit()}
+;
+shade.addEventListener('click',e=>{if(e.target===shade&&!writePending)modalKind==='editor'?cancelProfileEdit():closePanel()});
 window.addEventListener('keydown',e=>{
  if(!sessionKey||document.querySelector('.albModal[open]'))return;
- if(e.key==='Escape'){if(!shade.hidden)closePanel();else if(tab==='tree'&&timeYear!==null)toggleTime();return}
+ if(e.key==='Escape'){if(writePending)return;if(modalKind==='editor')cancelProfileEdit();else if(!shade.hidden)closePanel();else if(tab==='tree'&&timeYear!==null)toggleTime();return}
  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA'){
   if(e.key==='Enter'&&['lookup','booklookup'].includes(e.target.id)) (shade.hidden?$('#entries button'):$('#hits button'))?.click();return;
  }
@@ -2533,7 +2864,7 @@ installCover();
 </script>
 <script id="yuch-pwa-loader">
 (()=>{
- const VERSION="drevo-0.2.1", REQUIRED=["./index.html","./album.bin"];
+ const VERSION="drevo-0.3.1", REQUIRED=["./index.html","./album.bin"];
  const set=(state,text)=>{document.documentElement.dataset.yuchOffline=state;document.documentElement.dataset.yuchOfflineDetail=text;};
  const workerVersion=controller=>new Promise(resolve=>{if(!controller)return resolve(null);const ch=new MessageChannel();const timeout=setTimeout(()=>{ch.port1.close();resolve(null);},1000);ch.port1.onmessage=e=>{clearTimeout(timeout);ch.port1.close();resolve(e.data);};try{controller.postMessage('YUCH_VERSION',[ch.port2]);}catch(e){clearTimeout(timeout);resolve(null);}});
  async function verify(reg){
