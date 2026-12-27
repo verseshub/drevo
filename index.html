@@ -1018,10 +1018,10 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
-<meta name="yuch-version" content="drevo-0.5.0">
-<meta name="theme-color" content="#132b30"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Древо">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png"><link rel="shortcut icon" href="./favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+
+
+
+
 <style>#panel #gedFile[hidden]{display:none}
 #panel .gedReview,#panel .gedBlock,.gedOK{overflow-wrap:anywhere}
 #panel .gedReview h3{font-size:21px;line-height:1.24}
@@ -1048,6 +1048,40 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #panel .gedReview button:disabled{opacity:.56}
 @media(max-width:480px){.gedTotals{grid-template-columns:1fr 1fr;row-gap:13px}.gedTotals div:nth-child(3){border:none}}
 </style>
+<style>#panel .inviteStart{margin:13px 0 0;justify-content:flex-start;gap:12px;background:#e8eddf;color:#214b40;border:1px solid #bbc8ae;min-height:50px}
+.inviteStart svg:last-child{margin-left:auto}
+.invBody{padding-top:19px}
+.invBody .invIntro{display:flex;align-items:flex-start;gap:13px;margin:6px 0 18px}
+.invIntro>span{display:grid;place-items:center;background:#ece5d1;color:#75582a;width:44px;height:44px;border-radius:50%;flex:none}
+#panel .invIntro h3{margin:0 0 4px;font-size:23px}
+#panel .invIntro p,#panel .invConfig p,#panel .invHint,#panel #invFeedback{margin:4px 0 0;line-height:1.45;font-size:13px}
+#panel .invHint{margin-top:16px}
+#panel .invConfig{margin:0 0 18px;border-bottom:1px solid var(--line);padding-bottom:14px}
+.invBody .searchBox{width:100%;margin-bottom:13px;background:#fffdf7}
+.invBody .searchBox input{font-size:16px}
+.invBody .familyRow span:not(.avatar),.invPerson>div{min-width:0;overflow-wrap:anywhere}
+.invBody .familyRow .avatar,.invPerson .avatar{flex:none}
+#invCard{padding:16px 15px;border-radius:15px;background:#f1ead8;border:1px solid #d5c6a9}
+.invPerson{display:flex;align-items:center;gap:12px}
+.invPerson b{font:400 20px/1.26 var(--serif)}
+.invPerson small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+#invChange{margin-left:auto;width:32px;height:32px;min-width:32px;background:#faf7ed}
+#invOutput{margin-top:17px;font-size:14px;line-height:1.55;border-top:1px solid var(--line);padding-top:14px;color:#604f39}
+.invBody label:not(.searchBox){display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+.invField{width:100%;background:#fffcf6;border:1px solid var(--line);border-radius:11px;font-size:16px;padding:12px;min-height:46px;color:var(--green)}
+#invOutput button{margin:12px 0 0;min-height:46px;padding:8px 11px}
+#invOutput .assign{background:#fffcf6}
+#invFeedback:empty{display:none}
+@media(max-width:359px){.invBody{padding:14px}.invPerson{gap:8px}.invPerson b{font-size:17px}#invOutput button{font-size:13px}}
+</style>
+
+
+
+
+<meta name="yuch-version" content="drevo-0.7.0">
+<meta name="theme-color" content="#132b30"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Древо">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png"><link rel="shortcut icon" href="./favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 </head>
 <body class="locked">
 <section id="cover" aria-labelledby="cvTitle">
@@ -1495,11 +1529,14 @@ async function unlockFamily(key){
  let pref=null;
  try{pref=localStorage.getItem(localTag+'-me')}catch{}
  selfId=gRedirect(+pref);root=selfId;
+ await invitations.accept();
+ if(key!==sessionKey)return;
  $('#top').hidden=false;content.hidden=false;$('#cover').hidden=true;document.body.classList.remove('locked');
  go('tree',false);
  if(!dbConn)toast('Сохраняйте изменения через «Семейный архив»');
  else if(sharedState!==prior)toast(sharedState.conflicts.length?'Обновлено. Расхождения в «Семейном архиве»':'Древо обновлено. Ваши правки сохранены.');
  else if(releaseStatus.startsWith('Не удалось'))toast('Обновление отложено. Подробности в «Семейном архиве».');
+ invitations.warn();
 }
 function clearSession(){
  sharedState=null;releaseStatus='';resetAncestorPath();
@@ -1568,6 +1605,7 @@ function closePanel(){
  if(modalKind==='merge')pendingMerge=null;
  modalKind='';shade.hidden=true;panel.innerHTML='';activeId=0;trail=[];$('#top').inert=content.inert=false;
  if(lastElement?.isConnected)lastElement.focus({preventScroll:true});
+ invitations.resume();
 }
 const closer=()=>iconsize('close','Закрыть карточку','closePanel()');
 function hdr(title,cb='',extras=''){
@@ -1611,6 +1649,7 @@ function drawProfile(id){
   (id!==selfId?'<button class="assign" onclick="setMe('+id+')">'+ico('home',17)+' Выбрать как свой профиль</button>':'')+'</div>',full(p));
 }
 function setMe(id){
+ invitations.discard();
  resetAncestorPath();
  selfId=+id;
  try{localStorage.setItem(localTag+'-me',String(selfId))}catch{}
@@ -3411,12 +3450,15 @@ async function checkShared(){
   const d=await receiveRelease(model());
   if(!sessionKey)return;
   if(before!==sharedState){updatePeople(d.people,d.fams);selfId=gRedirect(selfId);initAlbum(d.pics);allTree()}
-  refreshIssueBadge();openManage();
+  refreshIssueBadge();
+  if(invitations.pending()&&await invitations.accept()){
+   checkingFamily=false;panel.inert=false;go('tree',false);
+  }else{openManage();invitations.warn()}
  }finally{panel.inert=false;checkingFamily=false}
 }
 function communityBlock(){
  const state=sharedState,n=localIssues(state,model()).length;
- return '<section class="edBlock"><div class="edKicker">Древо 0.5</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
+ return '<section class="edBlock"><div class="edKicker">Древо 0.7</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
  (publication.online()?esc(releaseStatus||'При каждом входе проверяем обновления.'):'В отдельном HTML-файле нет автоматических обновлений. Для общей версии откройте сайт семьи.')+'</p>'+
  (n?'<button class="assign edAlert" onclick="viewIssues()">Сравнить расхождения · '+n+'</button>':'')+
  (publication.online()?'<button class="assign" id="checkShared" onclick="checkShared()">Проверить обновления</button>':'')+
@@ -3449,9 +3491,205 @@ async function offerEdition(){
  }catch{}
 }
 ;
+// Invitations use the published person's permanent ID. The private key never leaves the admin screen.
+const invitations=(()=>{
+ const siteSetting=localTag+'-invite-site';
+ const spec={name:'ECDSA',hash:'SHA-256'};
+ const message=id=>encoder.encode(JSON.stringify(['drevo-personal-invite-v1',sealedBase.salt,id]));
+ const encodeSig=bytes=>b64(bytes).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+ let verificationKey,notice='',deferred=false;
+ const eligible=id=>Number.isSafeInteger(id)&&id>0&&sharedState?.base.people.some(p=>p.id===id);
+ const privateHost=h=>/(^|\.)(?:chatgpt\.site|chatgpt\.com|github\.com|githubusercontent\.com|localhost)$/i.test(h)||/^(?:127\.|0\.0\.0\.0$|\[::1\]$)/.test(h);
+ function address(raw){
+  let u;
+  try{u=new URL(String(raw).trim())}catch{return ''}
+  if(u.protocol!=='https:'||u.username||u.password||privateHost(u.hostname))return '';
+  u.search='';u.hash='';
+  u.pathname=u.pathname.replace(/\/index\.html$/i,'/');
+  if(!u.pathname.endsWith('/')&&!/\.html?$/i.test(u.pathname))u.pathname+='/';
+  return u.href;
+ }
+ function defaultSite(){
+  if(!publication.online())return '';
+  return address(location.href);
+ }
+ async function make(signer,id,baseURL){
+  if(!eligible(id)||!person(id))throw Error('Сначала опубликуйте этот профиль и проверьте обновления.');
+  const url=address(baseURL);
+  if(!url)throw Error('Укажите HTTPS-адрес «Древа» на GitHub Pages.');
+  const signature=await crypto.subtle.sign(spec,signer,message(id));
+  return url+'#me='+id+'&sig='+encodeSig(new Uint8Array(signature));
+ }
+ async function read(hash){
+  const m=/^#me=([1-9]\d{0,15})&sig=([a-zA-Z0-9_-]{86})$/.exec(hash);
+  if(!m||!Number.isSafeInteger(+m[1]))return 0;
+  try{
+   const sig=buf(m[2].replaceAll('-','+').replaceAll('_','/')+'==');
+   if(encodeSig(sig)!==m[2])return 0;
+   verificationKey=verificationKey||await crypto.subtle.importKey('spki',buf(publisher.spki),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+   return (await crypto.subtle.verify(spec,verificationKey,sig,message(+m[1])))?+m[1]:0;
+  }catch{return 0}
+ }
+ function clearFragment(){
+  try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
+ }
+ // iOS copies cookies into a newly installed web app, not the browser's
+ // IndexedDB or localStorage. Only the already signed invitation can travel.
+ const installed=()=>navigator.standalone===true||!!window.matchMedia?.('(display-mode: standalone)').matches;
+ const mobileSafari=()=>navigator.standalone===false||/iPad|iPhone|iPod/.test(navigator.userAgent||'')||
+   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const project=location.pathname.replace(/index\.html$/i,'');
+ const cookieName='__Secure-drevo-invite-'+encodeSig(buf(sealedBase.salt))+'-'+encodeSig(encoder.encode(project));
+ const cookieScope='; Path='+project.replace(/;/g,'%3B')+'; SameSite=Lax; Secure';
+ let generation=0;
+ function handoff(){
+  try{
+   if(location.protocol!=='https:'||!installed())return '';
+   const pair=document.cookie.split(/;\s*/).find(x=>x.startsWith(cookieName+'='));
+   if(!pair)return '';
+   const value=pair.slice(cookieName.length+1);
+   if(!/^[A-Za-z0-9_-]{120,160}$/.test(value)){discard();return ''}
+   const token=decoder.decode(buf(value.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-value.length%4)%4)));
+   if(encodeSig(encoder.encode(token))!==value){discard();return ''}
+   return token;
+  }catch{return ''}
+ }
+ function discard(){
+  generation++;
+  try{if(location.protocol==='https:'&&document.cookie.split(/;\s*/).some(x=>x.startsWith(cookieName+'=')))
+    document.cookie=cookieName+'=; Max-Age=0'+cookieScope;
+  }catch{}
+ }
+ function sendToHome(hash){
+  try{
+   if(location.protocol!=='https:'||installed()||!mobileSafari()||!publication.online())return;
+   document.cookie=cookieName+'='+encodeSig(encoder.encode(hash))+'; Max-Age=604800'+cookieScope;
+  }catch{}
+ }
+ function direct(){return /^#me=/.test(location.hash||'')}
+ // Cover the case where the recipient adds the locked page to the Home Screen.
+ // Do not store anything until its signature has been checked.
+ async function prepare(){
+  if(!direct()||installed()||!mobileSafari()||sessionKey)return;
+  const hash=location.hash,seq=++generation;
+  const id=await read(hash);
+  if(!id||seq!==generation||sessionKey||hash!==location.hash)return;
+  try{
+   const chosen=Number(localStorage.getItem(localTag+'-me'));
+   if(!chosen||chosen===id)sendToHome(hash);
+  }catch{}
+ }
+ function pending(){return direct()||(!selfId&&!!handoff())}
+ async function accept(){
+  if(!sessionKey)return false;
+  const explicit=direct(),fragment=location.hash,fromHome=installed()&&handoff();
+  if(!explicit&&selfId){if(fromHome)discard();return false}
+  const hash=explicit?fragment:fromHome;
+  if(!hash)return false;
+  const key=sessionKey,seq=++generation,id=await read(hash);
+  if(key!==sessionKey||fragment!==location.hash||seq!==generation)return false;
+  if(!id){
+   if(fromHome)discard();
+   if(explicit)clearFragment();
+   notice=explicit?'Ссылка повреждена. Попросите прислать её заново.':'Выберите свой профиль в «Древе».';
+   return false;
+  }
+  const target=gRedirect(id);
+  if(!target){notice='Профиль пока недоступен. Проверьте обновления в «Семейном архиве».';return false}
+  let remembered=!!selfId;
+  if(!selfId){
+   selfId=target;
+   try{localStorage.setItem(localTag+'-me',String(target));remembered=localStorage.getItem(localTag+'-me')===String(target)}catch{}
+  }
+  if(explicit&&selfId===target)sendToHome(hash);
+  if(fromHome&&remembered)discard();
+  root=target;
+  resetAncestorPath();historyTree=[];memory=null;actorYear=null;timeYear=null;asList=false;compactOpen=innerHeight>=780;
+  notice='';if(explicit)clearFragment();return true;
+ }
+ function warn(){if(notice){toast(notice);notice=''}}
+ async function follow(){
+  if(!sessionKey||!pending()||$('#cover').hidden===false)return;
+  if(writePending||checkingFamily||!shade.hidden||document.querySelector('.albModal[open]')){
+   deferred=true;toast('Древо по ссылке откроется после закрытия окна.');return;
+  }
+  deferred=false;
+  if(await accept())go('tree',false);else warn();
+ }
+ function resume(){
+  if(deferred&&shade.hidden){deferred=false;setTimeout(follow,0)}
+ }
+ function open(signer,back){
+  const automatic=defaultSite();
+  let configured=automatic;
+  if(!configured)try{configured=address(localStorage.getItem(siteSetting)||'')}catch{}
+  const linkIcon='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 15l6-6M7 11l-2 2a4.25 4.25 0 0 0 6 6l3-3M17 13l2-2a4.25 4.25 0 0 0-6-6l-3 3"/></svg>';
+  const content='<div class="pBody invBody">'+
+   (!automatic?'<div class="invConfig"><label for="invSite">Адрес семейного сайта</label><input id="invSite" class="invField" type="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…github.io/…/" value="'+esc(configured)+'"><p>Вставьте адрес «Древа» на GitHub Pages. Он сохранится в этом браузере.</p></div>':'')+
+   '<div class="invIntro"><span>'+linkIcon+'</span><div><h3>Кому отправить?</h3><p>После входа сразу откроется древо выбранного человека.</p></div></div>'+
+   '<label class="searchBox">'+ico('search',19)+'<input type="search" autocomplete="off" id="invQuery" placeholder="Имя, фамилия или год" aria-label="Поиск получателя"></label>'+
+   '<div id="invCard" hidden></div><div id="invHits"></div><p class="invHint">Семейный пароль остаётся прежним. Передайте его отдельно.</p></div>';
+  showPanel('settings',hdr('Приглашение','openManage()')+content,'Приглашение');
+  panel.querySelector('.modalHead button').onclick=back;
+  const query=$('#invQuery'),card=$('#invCard'),hits=$('#invHits'),urlInput=$('#invSite');
+  let stamp=0,selected=0;
+  const known=new Set(sharedState.base.people.map(p=>p.id));
+  function list(limit=12){
+   stamp++;selected=0;card.hidden=true;card.replaceChildren();hits.hidden=false;
+   const rows=queryPeople(query.value);
+   hits.innerHTML=rows.length?'<div class="family">'+rows.slice(0,limit).map(p=>'<button type="button" class="familyRow" data-invite="'+p.id+'">'+avatar(p,42)+'<span><b>'+full(p)+'</b><small>'+displayName(p)+'</small>'+(!known.has(p.id)?'<small>Пока только у вас</small>':'')+'</span>'+ico('chev',16)+'</button>').join('')+'</div>':'<p class="nothing">Никого не нашли. Попробуйте часть фамилии.</p>';
+   if(rows.length>limit){
+    const more=document.createElement('button');more.className='assign';more.type='button';
+    more.textContent='Показать ещё';more.onclick=()=>list(limit+30);hits.append(more);
+   }
+  }
+  function change(){list();query.focus();query.select()}
+  async function pick(id){
+   const current=++stamp,p=person(id);if(!p)return;
+   selected=id;hits.hidden=true;card.hidden=false;
+   card.innerHTML='<div class="invPerson">'+avatar(p,57)+'<div><b>'+full(p)+'</b><small>'+displayName(p)+'</small></div><button id="invChange" title="Выбрать другого" aria-label="Выбрать другого" class="ib">'+ico('close',17)+'</button></div><div id="invOutput" role="status"></div>';
+   $('#invChange').onclick=change;
+   const out=$('#invOutput'),base=automatic||address(urlInput?.value||'');
+   if(!known.has(id)){out.textContent='Профиль пока есть только у вас. Опубликуйте обновление и нажмите «Проверить обновления» на сайте семьи.';return}
+   if(!base){out.textContent='Укажите адрес семейного сайта на GitHub Pages в поле выше.';return}
+   try{
+    const url=await make(signer,id,base);
+    if(stamp!==current||!out.isConnected||!sessionKey)return;
+    if(!automatic)try{localStorage.setItem(siteSetting,base)}catch{}
+    out.innerHTML='<label for="invLink">Персональная ссылка</label><input id="invLink" class="invField" readonly spellcheck="false" dir="ltr"><button class="primary switchMe" id="invCopy">'+linkIcon+' Скопировать ссылку</button>'+
+     (typeof navigator.share==='function'?'<button class="assign" id="invShare">Поделиться…</button>':'')+
+     '<p id="invFeedback" aria-live="polite"></p>';
+    const link=$('#invLink'),copy=$('#invCopy'),feedback=$('#invFeedback');
+    link.value=url;link.onclick=()=>link.select();
+    copy.onclick=async()=>{
+     let ok=false;
+     try{await navigator.clipboard.writeText(url);ok=true}catch{
+      if(!link.isConnected)return;
+      link.focus();link.select();link.setSelectionRange(0,url.length);
+      try{ok=document.execCommand('copy')}catch{}
+     }
+     if(ok){copy.innerHTML=ico('check',18)+' Ссылка скопирована';setTimeout(()=>{if(copy.isConnected)copy.innerHTML=linkIcon+' Скопировать ссылку'},2400)}
+     else feedback.textContent='Ссылка выделена. Выберите «Скопировать» в меню устройства.';
+    };
+    const share=$('#invShare');
+    if(share)share.onclick=async()=>{
+     try{await navigator.share({title:'Древо',text:'Ваше семейное древо',url})}
+     catch(e){if(e.name!=='AbortError')feedback.textContent='Скопируйте ссылку и отправьте её в мессенджере.'}
+    };
+   }catch(e){if(stamp===current&&out.isConnected)out.textContent='Не удалось создать приглашение. Откройте раздел администратора заново.'}
+  }
+  query.oninput=()=>list();
+  query.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!hits.hidden)hits.querySelector('[data-invite]')?.click()}};
+  hits.onclick=e=>{const b=e.target.closest('[data-invite]');if(b){query.blur();pick(+b.dataset.invite)}};
+  if(urlInput)urlInput.oninput=()=>{if(selected)pick(selected)};
+  list();
+ }
+ return {open,accept,read,make,warn,follow,resume,pending,prepare,discard};
+})();
+
 function openAdmin(){
  showPanel('settings',hdr('Администратор','openManage()')+
- '<div class="pBody edPanel"><div class="edMedal">'+ico('branch',29)+'</div><h3>Обновление для семьи</h3><p>Здесь можно подготовить ZIP для GitHub. Здесь же можно импортировать GEDCOM. В выпуск попадут и местные правки с этого устройства.</p>'+
+ '<div class="pBody edPanel"><div class="edMedal">'+ico('branch',29)+'</div><h3>Семейный архив</h3><p>Здесь можно пригласить родственника, импортировать GEDCOM или подготовить ZIP для GitHub. В выпуск попадут и местные правки с этого устройства.</p>'+
  '<form method="dialog" id="adminForm" autocomplete="off"><label for="adminPass">Пароль администратора</label><input type="password" id="adminPass" required autocomplete="off" autocapitalize="none" spellcheck="false" autocorrect="off" placeholder="Отдельный пароль" enterkeyhint="go"><p class="relError" role="alert" hidden id="adminError"></p><button id="enterAdmin" type="submit" class="primary switchMe">Войти как администратор</button></form>'+
  '<p class="edHint">При закрытии окна режим администратора выключится. Для передачи своих правок администратору достаточно сохранить файл архива.</p></div>','Администратор');
  const form=$('#adminForm'),input=$('#adminPass'),error=$('#adminError'),button=$('#enterAdmin');
@@ -4238,7 +4476,7 @@ function gedReview(signer,plan,name,version,shared){
 function adminDashboard(signer,importInfo=""){
  const book=model(),n=localIssues(sharedState,book).length;
  showPanel('settings',hdr('Администратор','openManage()')+
- '<div class="pBody edPanel"><div class="edKicker">Древо 0.5 · GitHub</div><h3>Новый выпуск</h3>'+
+ '<div class="pBody edPanel"><div class="edKicker">Древо 0.7</div><button id="invStart" class="assign inviteStart" type="button">'+ico("users",21)+' Пригласить в древо '+ico("chev",17)+'</button><h3>Новый выпуск</h3>'+
   gedAdminBlock(importInfo)+
  '<p>'+(sharedState.revision?'Изменения с '+editionTime(sharedState.revision):'Изменения с первой версии архива')+'</p>'+editionSummary(book,sharedState.base)+
  '<p>В этом выпуске '+humans(book.people.length)+' и '+book.pics.length+' фото. Все ваши локальные изменения станут видны родным после публикации.</p>'+
@@ -4246,6 +4484,10 @@ function adminDashboard(signer,importInfo=""){
  (!publication.online()?'<p class="edWarning">Это отдельная копия. Перед публикацией убедитесь, что все последние изменения с сайта уже есть здесь.</p>':'')+
  '<p id="makeError" class="relError" role="alert" hidden></p><button class="primary switchMe" id="makeRelease">Подготовить ZIP для GitHub</button><p class="edHint">Приложение зашифрует данные и подпишет выпуск. Вы сами решаете, когда загрузить файлы на GitHub.</p></div>','Администратор');
  setupGedAdmin(signer,book);
+ $('#invStart').onclick=()=>{
+  if($('#chooseGed').disabled||$('#makeRelease').disabled)return;
+  invitations.open(signer,()=>adminDashboard(signer,importInfo));
+ };
  const button=$('#makeRelease'),error=$('#makeError');
  button.onclick=async()=>{
   if(button.disabled)return;
@@ -4269,11 +4511,11 @@ function adminDashboard(signer,importInfo=""){
    const {entries,header}=await publication.files(book,signer,sessionKey,sharedState.revision);
    if(!button.isConnected||!sessionKey)return;
    const zip=zipRelease(entries);
-   const name='Drevo-data-0.5-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
+   const name='Drevo-data-0.7-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
    showPanel('settings',hdr('Администратор','openManage()')+
     '<div class="pBody edPanel"><div class="edMedal">'+ico('check',28)+'</div><h3>Обновление готово</h3><p>'+editionTime(header.revision)+' · '+(zip.size/1048576).toLocaleString('ru-RU',{maximumFractionDigits:2})+' МБ</p>'+
     '<button class="primary switchMe" id="downloadRelease">Скачать ZIP</button><h3>Как опубликовать</h3>'+
-    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.5 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
+    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.7 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
     '<p>После публикации откройте сайт и нажмите «Проверить обновления». Родные получат выпуск при следующем входе с интернетом.</p><button class="assign" onclick="openManage()">К семейному архиву</button></div>','Обновление готово');
    $('#downloadRelease').onclick=()=>exportHandle(zip,name);
   }catch(e){error.textContent=e.message||'Не удалось собрать выпуск. Проверьте память устройства.';error.hidden=false}
@@ -4340,6 +4582,7 @@ const deviceEntry=(()=>{
   if(closing)return;
   if(logout&&writePending){toast('Дождитесь сохранения');return}
   closing=true;serial++;
+  if(logout)invitations.discard();
   const mode=logout?'exit':'off';
   announce(mode);
   let erased=true;
@@ -4354,6 +4597,7 @@ const deviceEntry=(()=>{
   if(token.startsWith('on-')){refresh(true);return}
   if(!/^(exit|off)-/.test(token))return;
   serial++;refresh(false);
+  if(token.startsWith('exit-'))invitations.discard();
   if(token.startsWith('exit-')&&(sessionKey||active)){
    closing=true;
    const finish=()=>{if(writePending)setTimeout(finish,80);else clearSession()};
@@ -4439,13 +4683,18 @@ window.addEventListener('resize',()=>{
  clearTimeout(resizeTimer);
  resizeTimer=setTimeout(()=>{if(sessionKey&&tab==='tree'&&root&&shade.hidden){stopPlay();renderTree()}},120);
 });
+window.addEventListener('hashchange',()=>{if(sessionKey)invitations.follow();else invitations.prepare()});
+invitations.prepare();
+document.addEventListener('close',invitations.resume,true);
 installCover();
 window.addEventListener('online',offerEdition);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)offerEdition()});
 </script>
+
+
 <script id="yuch-pwa-loader">
 (()=>{
- const VERSION="drevo-0.5.0", REQUIRED=["./index.html","./album.bin","./family.json"];
+ const VERSION="drevo-0.7.0", REQUIRED=["./index.html","./album.bin","./family.json"];
  const set=(state,text)=>{document.documentElement.dataset.yuchOffline=state;document.documentElement.dataset.yuchOfflineDetail=text;};
  const workerVersion=controller=>new Promise(resolve=>{if(!controller)return resolve(null);const ch=new MessageChannel();const timeout=setTimeout(()=>{ch.port1.close();resolve(null);},1000);ch.port1.onmessage=e=>{clearTimeout(timeout);ch.port1.close();resolve(e.data);};try{controller.postMessage('YUCH_VERSION',[ch.port2]);}catch(e){clearTimeout(timeout);resolve(null);}});
  async function verify(reg){
@@ -4489,7 +4738,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)offerEditi
    refresh();
    // Check actual build/controller/cache, not merely serviceWorker.ready.
    for(let i=0;i<20;i++){if(await verify(reg))return;await new Promise(r=>setTimeout(r,400));}
-   set('unverified','Офлайн не готов: откройте древо онлайн');
+   set('unverified','Офлайн не готов: откройте игру онлайн');
   }catch(error){set('unverified','Офлайн: '+(error.name||'registration error'));console.warn('PWA registration:',error);}
  }
  init();
