@@ -1,12 +1,12 @@
 /* Studio Yuch PWA protocol 4: network-first navigation, scoped cache, exact build handshake. */
 const YUCH_SW_PROTOCOL=4;
-const VERSION="drevo-0.7.0";
+const VERSION="drevo-0.7.1";
 const PREFIX='yuch:'+self.registration.scope+':';
 const CACHE=PREFIX+VERSION;
 const DOC=new URL('index.html',self.registration.scope).href;
 const ROOT=new URL('./',self.registration.scope).href;
 const REQUIRED=["./index.html","./album.bin","./family.json"];
-const OPTIONAL=["./yuch-icons/drevo-0.7.0/icon-192.png","./icon-192.png","./yuch-icons/drevo-0.7.0/icon-512.png","./icon-512.png","./yuch-icons/drevo-0.7.0/apple-touch-icon.png","./apple-touch-icon.png","./yuch-icons/drevo-0.7.0/favicon-32.png","./favicon-32.png","./yuch-icons/drevo-0.7.0/favicon-16.png","./favicon-16.png","./yuch-icons/drevo-0.7.0/favicon.ico","./favicon.ico","./yuch-icons/drevo-0.7.0/icon-maskable.png","./icon-maskable.png","./manifest.webmanifest"];
+const OPTIONAL=["./yuch-icons/drevo-0.7.1/icon-192.png","./icon-192.png","./yuch-icons/drevo-0.7.1/icon-512.png","./icon-512.png","./yuch-icons/drevo-0.7.1/apple-touch-icon.png","./apple-touch-icon.png","./yuch-icons/drevo-0.7.1/favicon-32.png","./favicon-32.png","./yuch-icons/drevo-0.7.1/favicon-16.png","./favicon-16.png","./yuch-icons/drevo-0.7.1/favicon.ico","./favicon.ico","./yuch-icons/drevo-0.7.1/icon-maskable.png","./icon-maskable.png","./manifest.webmanifest"];
 const absolute=p=>new URL(p,self.registration.scope).href;
 const NAV_TIMEOUT=1500;
 const network=async request=>{
@@ -41,6 +41,10 @@ self.addEventListener('fetch',event=>{
  const url=new URL(request.url);if(!url.href.startsWith(ROOT))return;
  if(request.mode==='navigate'){
   const path=url.origin+url.pathname;
+  const invitation=/^([1-9][0-9]{0,15})\/?$/.exec(path.slice(ROOT.length));
+  if(invitation&&Number.isSafeInteger(+invitation[1])){
+   event.respondWith(Response.redirect(ROOT+'#i='+invitation[1],302));return;
+  }
   if(path!==ROOT&&path!==DOC)return; // do not replace arbitrary 404s with the game
   event.respondWith((async()=>{
    const cache=await caches.open(CACHE);

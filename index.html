@@ -1072,16 +1072,30 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #invOutput button{margin:12px 0 0;min-height:46px;padding:8px 11px}
 #invOutput .assign{background:#fffcf6}
 #invFeedback:empty{display:none}
+#invLink{font-family:inherit;resize:none;line-height:1.32;overflow-wrap:anywhere;display:block;white-space:pre-wrap}
 @media(max-width:359px){.invBody{padding:14px}.invPerson{gap:8px}.invPerson b{font-size:17px}#invOutput button{font-size:13px}}
 </style>
 
 
 
 
-<meta name="yuch-version" content="drevo-0.7.0">
+<meta name="yuch-version" content="drevo-0.7.1">
 <meta name="theme-color" content="#132b30"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Древо">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png"><link rel="shortcut icon" href="./favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<style>
+#deletePerson{display:flex;justify-content:center;align-items:center;gap:8px;color:#943c30;min-height:46px;border-radius:11px;font-size:14px;font-weight:500;background:#f8ede4;border:1px solid #e7cbbc}
+#personRemoval{padding:22px clamp(16px,5vw,24px) max(18px,var(--foot));overflow-wrap:anywhere}
+#personRemoval .relFor{padding:0 0 19px;border-bottom:1px solid var(--line)}
+#personRemoval .relFor small{display:block;color:var(--muted);font-size:13px;margin-top:5px}
+#personRemoval h3{font:400 23px/1.22 var(--serif);margin:20px 0 12px;color:#873c2a}
+#personRemoval p{font-size:14px;line-height:1.55;margin-bottom:12px}
+#personRemoval .removeNotice{font-size:13px;color:var(--bark)}
+#personRemoval .removeBtns{margin-top:19px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#personRemoval button{min-height:46px;padding:0 10px}
+#confirmPersonRemoval{background:#923d30;border:1px solid #7d352b;color:#fffaf3}
+@media(hover:hover){#deletePerson:hover{background:#f4e2d7}#confirmPersonRemoval:hover{background:#783226}}
+</style>
 </head>
 <body class="locked">
 <section id="cover" aria-labelledby="cvTitle">
@@ -1254,7 +1268,7 @@ let sessionKey=null,archiveData=null,dbConn=null,rev=0,writePending=false,pendin
 const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function b64(a){let s='';for(let i=0;i<a.length;i+=16384)s+=String.fromCharCode(...a.subarray(i,i+16384));return btoa(s)}
 const uid=()=>b64(crypto.getRandomValues(new Uint8Array(15))).split('+').join('-').split('/').join('_');
-function freshId(){let i=0;do{const a=crypto.getRandomValues(new Uint32Array(2));i=(a[0]&0xfffff)*4294967296+a[1]}while(i<100000||byId.has(i));return i}
+function freshId(){let i=0;do{const a=crypto.getRandomValues(new Uint32Array(2));i=(a[0]&0xfffff)*4294967296+a[1]}while(i<100000||byId.has(i)||removalState.removed?.includes(i));return i}
 async function familyKey(pass){
  const bytes=encoder.encode(pass.trim().normalize('NFC'));
  const raw=await crypto.subtle.importKey('raw',bytes,'PBKDF2',false,['deriveKey']);
@@ -1324,8 +1338,122 @@ async function persist(data,shared=sharedState){
   });
  }finally{writePending=false}
 }
+// Explicit removals travel with the encrypted snapshot. Missing rows alone are never deletions.
+let removalState={};
+function removalInfo(book){
+ return book?.removed?.length?{removed:book.removed,removedRefs:book.removedRefs||[]}:{};
+}
+function validateRemovals(data,people){
+ if(data.removed===undefined&&data.removedRefs===undefined)return;
+ if(!Array.isArray(data.removed)||!Array.isArray(data.removedRefs||[]))throw Error('Список удалений повреждён.');
+ const gone=new Set(data.removed);
+ for(const id of data.removed)if(!Number.isSafeInteger(id)||id<1||people.has(id))throw Error('Противоречивое удаление.');
+ if(gone.size!==data.removed.length||data.people.some(p=>p.gedMerged?.some(n=>gone.has(n))))throw Error('Конфликт номеров при удалении.');
+ for(const r of data.removedRefs||[])if(!gone.has(r?.id)||typeof r.uid!=='string'||typeof r.ref!=='string')throw Error('Идентификаторы удаления повреждены.');
+}
+function withoutPeople(book,ids,extraRefs=[]){
+ const gone=new Set([...(book.removed||[]),...ids]);
+ if(!gone.size)return book;
+ const refs=new Map();
+ const remember=(id,r)=>{if((r?.uid||r?.ref)&&gone.has(id))refs.set(id,{id,uid:r.uid||'',ref:r.ref||''})};
+ for(const p of book.people)if(gone.has(p.id)){
+  for(const n of p.gedMerged||[])gone.add(n);
+  remember(p.id,p.ged);
+ }
+ for(const r of [...extraRefs,...(book.removedRefs||[])])remember(r.id,r);
+ const keep=id=>!gone.has(id);
+ const people=book.people.filter(p=>keep(p.id));
+ const singles=new Map(),fams=[],years=new Map(book.people.map(p=>[p.id,p.born.y]));
+ const first=ids=>ids.reduce((v,id)=>{const y=years.get(id);return y&&(!v||y<v)?y:v},0);
+ const fixed=new Set([17,77,78,79,102,231].map(i=>archiveData?.fams?.[i]).filter(Boolean).map(f=>gPair(f.pair)));
+ for(const f of book.fams){
+  const pair=f.pair.filter(keep),children=f.children.filter(keep);
+  if(!pair.length||(!children.length&&pair.length<2))continue;
+  if(pair.length===1){
+   const id=pair[0],was=singles.get(id);
+   if(was){
+    was.children.push(...children);was.since=first(was.children);continue;
+   }
+   const row=pair.length===f.pair.length?{...f,pair,children}:{pair,children,since:first(children),end:null};
+   if(children.length!==f.children.length&&!row.marriage&&row.since===first(f.children))row.since=first(children);
+   fams.push(row);singles.set(id,row);continue;
+  }
+  if(children.length===f.children.length){fams.push(f);continue}
+  const row={...f,pair,children};
+  if(!row.marriage&&!fixed.has(gPair(pair))&&(!row.since||row.since===first(f.children)))row.since=first(children);
+  fams.push(row);
+ }
+ const pics=book.pics.map(im=>im.people.some(id=>gone.has(id))?{...im,people:im.people.filter(keep),main:im.main.filter(keep)}:im);
+ return {...book,people,fams,pics,removed:[...gone],removedRefs:[...refs.values()]};
+}
+function forgetRemovedSelf(){
+ if(selfId&&!person(selfId)){
+  const survivor=gRedirect(selfId);
+  selfId=survivor;
+  try{localStorage.setItem(localTag+'-me',String(survivor))}catch{}
+  if(!survivor)invitations.discard();
+ }
+}
+async function removePerson(id){
+ if(!sessionKey||!person(id))throw Error('Профиль не найден.');
+ if(writePending||checkingFamily)throw Error('Дождитесь окончания сохранения.');
+ const next=withoutPeople(model(),[id]),key=sessionKey;
+ validateBook(next);
+ const state={...sharedState,conflicts:localIssues(sharedState,next)};
+ panel.inert=true;
+ try{
+  await persist(next,state);
+  if(!sessionKey||key!==sessionKey)return;
+  sharedState=state;removalState=removalInfo(next);
+  updatePeople(next.people,next.fams);initAlbum(next.pics);forgetRemovedSelf();
+  refreshIssueBadge();pendingMerge=null;
+  if(!person(root))root=selfId||0;
+  resetAncestorPath();historyTree=[];scene=memory=actorYear=timeYear=null;asList=false;startText='';
+  if(invitations.pending()&&location.hash==='#i='+id)history.replaceState(history.state,'',location.pathname+location.search);
+ }finally{panel.inert=false}
+ go(tab,false);
+ toast(dbConn?'Персона удалена на этом устройстве':'Удалено до закрытия страницы. Сохраните архив.');
+}
+function mergeRemovals(old,local,next){
+ const gone=new Set([...(local.removed||[]),...(next.removed||[])]);
+ if(!gone.size)return mergeLive(old,local,next);
+ // A deliberate local deletion wins. For a remote deletion, preserve any
+ // locally edited profile together with its links and photo tags for review.
+ const mine=new Set(local.removed||[]),was=gBy(old.people),here=gBy(local.people);
+ const keep=[],conflicts=[];
+ const edges=(b,id)=>new Set(b.fams.flatMap(f=>f.pair.includes(id)?
+  [...f.pair.filter(n=>n!==id).map(n=>'s'+n),...f.children.map(n=>'c'+n)]:f.children.includes(id)?f.pair.map(n=>'p'+n):[]));
+ const photos=(b,id)=>new Set(b.pics.flatMap(im=>im.people.includes(id)?[im.id+(im.main.includes(id)?'!':'')]:[]));
+ const added=(a,b)=>[...a].some(x=>!b.has(x));
+ for(const id of next.removed||[]){
+  const p=here.get(id),prior=was.get(id);
+  if(!p||mine.has(id))continue;
+  const changed=!prior||editParts.some(([k,,keys])=>editPartDiff(prior,p,keys)||p.edited?.[k]&&prior.edited?.[k]!==p.edited[k])||
+    added(edges(local,id),edges(old,id))||added(photos(local,id),photos(old,id));
+  if(!changed)continue;
+  for(const n of [id,...(p.gedMerged||[])]){gone.delete(n);keep.push(n)}
+  conflicts.push({kind:'removal',key:'removed',id,label:'В общем древе профиль удалён. Ваши правки сохранены на этом устройстве.'});
+ }
+ const aliases=gAliases(local,next);
+ for(const [k,to] of aliases){
+  if(gone.has(to))gone.add(k);
+  else if(gone.has(k))gone.delete(k);
+ }
+ const refs=[...(local.removedRefs||[]),...(next.removedRefs||[])];
+ const cut=(book,ids)=>withoutPeople({...book,removed:[],removedRefs:[]},ids,refs);
+ const incoming=cut(next,gone),own=cut(local,gone),prior=cut(old,[...gone,...keep]);
+ const result=mergeLive(prior,own,incoming);
+ const out=withoutPeople(result.out,gone,[...(own.removedRefs||[]),...(incoming.removedRefs||[])]);
+ return {out,conflicts:[...result.conflicts,...conflicts]};
+}
+function removalReview(list){
+ if(!list?.length)return '';
+ return '<div class="mReview"><h3>Предложено удалить · '+list.length+'</h3><p>Выберите только те карточки, которые хотите удалить вместе с их связями. Родственники и фотографии останутся.</p>'+
+  list.map(id=>'<label class="mRow"><input type="checkbox" data-remove="'+id+'" onchange="updateMergeButton()"><span><b>'+full(person(id))+'</b><small>'+yearText(person(id))+'</small></span></label>').join('')+'</div>';
+}
+
 function model(people=PEOPLE,fams=FAMS,pics=photoRecords()){
- return {people,fams,pics};
+ return {people,fams,pics,...removalState};
 }
 async function commitFamily(np,nf){
  await persist(model(np,nf));updatePeople(np,nf);
@@ -1357,6 +1485,7 @@ function validateBook(data){
   if(p.edited!=null&&(!p.edited||typeof p.edited!=='object'||Array.isArray(p.edited)||Object.values(p.edited).some(v=>typeof v!=='string'||v.length>60)))throw Error('История правок');
   people.add(p.id);
  }
+ validateRemovals(data,people);
  for(const f of data.fams){
   if(!Array.isArray(f.pair)||!Array.isArray(f.children)||new Set(f.pair).size!==f.pair.length||f.pair.length>2||f.pair.length<1||![...f.pair,...f.children].every(i=>people.has(i)))throw Error('Связь');
   for(const c of f.children){if(parents.has(c))throw Error('Связь');parents.set(c,f.pair)}
@@ -1461,10 +1590,10 @@ function patchReview(list){
 function updateMergeButton(){
  const m=pendingMerge;
  if(!m||!$('#applyBook'))return;
- const selected=$$('[data-merge]:checked').length;
+ const deleting=$$('[data-remove]:checked').length,selected=$$('[data-merge]:checked').length+deleting;
  if(m.fromRelease){$('#applyBook').textContent=selected?'Принять выбранные поля ('+selected+')':'Оставить мои данные';return}
  $('#applyBook').disabled=!(m.added+m.links+m.photos+m.tags+selected);
- $('#applyBook').textContent=selected?'Принять изменения ('+selected+')':'Принять дополнения';
+ $('#applyBook').textContent=deleting?'Принять изменения и удалить ('+deleting+')':selected?'Принять изменения ('+selected+')':'Принять дополнения';
 }
 async function importBook(input){
  const file=input.files?.[0];if(!file)return;input.value='';
@@ -1473,14 +1602,17 @@ async function importBook(input){
   if(!input.isConnected||!sessionKey)return;
   validateBook(data);
   const oldBook=model(),merged=gAliases(oldBook);
+  const requested=(data.removed||[]).filter(id=>byId.has(id));
+  data=withoutPeople(data,oldBook.removed||[]);
+  for(const [id,to] of merged)if(data.removed?.includes(to))merged.delete(id);
   if([...gAliases(data).keys()].some(k=>!merged.has(k))){toast('Сначала получите общий выпуск с объединёнными профилями.');return}
   data=gFold(data,merged);
-  const m=mergedBook(data);m.patches=profilePatches(data);pendingMerge=m;
+  const m=mergedBook(data);m.removals=requested;m.patches=profilePatches(data);pendingMerge=m;
   const additions=m.added+m.links+m.photos+m.tags;
-  const summary=additions?'<h3>Новые сведения</h3><p>Профили — '+m.added+'<br>Связи — '+m.links+'<br>Фотографии — '+m.photos+'<br>Отметки на снимках — '+m.tags+'</p>':!m.patches.length?'<p>Новых данных для добавления нет.</p>':'';
+  const summary=additions?'<h3>Новые сведения</h3><p>Профили — '+m.added+'<br>Связи — '+m.links+'<br>Фотографии — '+m.photos+'<br>Отметки на снимках — '+m.tags+'</p>':!m.patches.length&&!requested.length?'<p>Новых данных для добавления нет.</p>':'';
   showPanel('merge',hdr('Проверка изменений','openManage()')+'<div class="pBody">'+summary+(m.conflicts?'<p>Противоречивые связи ('+m.conflicts+') будут пропущены.</p>':'')+
    (m.added?'<p>Если двое родственников независимо создали карточки одного человека, возможны повторы.</p>':'')+
-   patchReview(m.patches)+'<div class="mFoot"><p id="mergeError" class="relError" role="alert" hidden></p><button id="applyBook" class="primary switchMe" onclick="acceptAdditions()">Принять дополнения</button><button class="assign" onclick="openManage()">Отмена</button></div></div>','Проверка изменений');
+   removalReview(requested)+patchReview(m.patches)+'<div class="mFoot"><p id="mergeError" class="relError" role="alert" hidden></p><button id="applyBook" class="primary switchMe" onclick="acceptAdditions()">Принять дополнения</button><button class="assign" onclick="openManage()">Отмена</button></div></div>','Проверка изменений');
   updateMergeButton();
  }catch{toast('Файл не подходит для этой семьи, повреждён или содержит противоречивые связи.')}
 }
@@ -1488,9 +1620,14 @@ async function acceptAdditions(){
  if(!pendingMerge||writePending)return;
  const error=$('#mergeError');error.hidden=true;
  try{
-  const d=mergeSelected(pendingMerge,new Set($$('[data-merge]:checked').map(x=>+x.dataset.merge)));
+  let d=mergeSelected(pendingMerge,new Set($$('[data-merge]:checked').map(x=>+x.dataset.merge)));
+  const removals=$$('[data-remove]:checked').map(x=>+x.dataset.remove).filter(id=>pendingMerge.removals?.includes(id));
+  if(removals.length){
+   if(!window.confirm('Удалить выбранные профили ('+removals.length+') и их родственные связи на этом устройстве?'))return;
+   d=withoutPeople(d,removals);validateBook(d);
+  }
   const next={...sharedState,conflicts:pendingMerge.fromRelease?[]:localIssues(sharedState,d)};
-  panel.inert=true;await persist(d,next);sharedState=next;refreshIssueBadge();updatePeople(d.people,d.fams);
+  panel.inert=true;await persist(d,next);removalState=removalInfo(d);sharedState=next;refreshIssueBadge();updatePeople(d.people,d.fams);forgetRemovedSelf();
   initAlbum(d.pics);pendingMerge=null;closePanel();allTree();toast(dbConn?'Изменения сохранены':'Правки временные. Сохраните файл архива.');
  }catch(e){error.textContent=e.message;error.hidden=false}
  finally{panel.inert=false}
@@ -1521,14 +1658,16 @@ async function unlockFamily(key){
  }
  sessionKey=key;wakeCheckAt=Date.now();sharedState=local?.shared||initialEdition();
  const prior=sharedState;
+ removalState=removalInfo(local||prior.base);
  const current=local?model(local.people,local.fams,local.pics):prior.base;
  const active=await receiveRelease(current);
  if(key!==sessionKey)return;
- updatePeople(active.people,active.fams);
+ removalState=removalInfo(active);updatePeople(active.people,active.fams);
  initAlbum(active.pics);refreshIssueBadge();
  let pref=null;
  try{pref=localStorage.getItem(localTag+'-me')}catch{}
  selfId=gRedirect(+pref);root=selfId;
+ if(pref&&!selfId&&removalState.removed?.includes(+pref))try{localStorage.removeItem(localTag+'-me')}catch{}
  await invitations.accept();
  if(key!==sessionKey)return;
  $('#top').hidden=false;content.hidden=false;$('#cover').hidden=true;document.body.classList.remove('locked');
@@ -1539,6 +1678,7 @@ async function unlockFamily(key){
  invitations.warn();
 }
 function clearSession(){
+ removalState={};
  sharedState=null;releaseStatus='';resetAncestorPath();
  stopPlay();closePanel();sessionKey=null;archiveData=null;pendingMerge=null;rev=0;
  dbConn?.close();dbConn=null;
@@ -3014,21 +3154,72 @@ function editProfile(id){
   area('residences','Места проживания',(p.residences||[]).join('\n'),3,4000)+'<small class="editTip">Каждое место с новой строки</small>'+
   area('note','Биография и семейные записи',p.note||'',6,20000)+
   '<small class="editTip">'+(dbConn?'Правки сохранятся только в этом браузере.':'Изменения сохранятся до закрытия страницы.')+'</small>'+
+  '<button type="button" id="deletePerson" aria-controls="personRemoval">'+ico('trash',18)+' Удалить персону</button>'+
   '<div class="relFoot"><p class="relError" role="alert" hidden></p><div class="editActions"><button type="button" class="textBtn cancelEdit">Отмена</button><button type="submit" class="primary">'+ico('check',18)+' Сохранить</button></div></div></form>';
  showPanel('editor','<div class="modalHead">'+iconsize('back','К профилю','cancelProfileEdit()')+'<h2>Редактирование</h2>'+iconsize('close','Закрыть','cancelProfileEdit()')+'</div>'+body,'Редактирование профиля');
  const form=$('#profileEditor'),el=k=>form.elements.namedItem(k),err=form.querySelector('.relError'),save=form.querySelector('[type=submit]');
  const status=el('dead'),end=$('#deathEdit');
  let saving=false,dirty=false,confirmed='';
+ const askRemoval=$('#deletePerson'),head=panel.querySelector('.modalHead h2');
+ const removal=document.createElement('section');
+ removal.id='personRemoval';removal.hidden=true;
+ removal.setAttribute('aria-labelledby','removalTitle');
+ removal.setAttribute('aria-describedby','removalDetails');
+ form.after(removal);
+ let editScroll=0;
+ function cancelRemoval(){
+  if(saving||removal.hidden)return;
+  removal.hidden=true;form.hidden=false;
+  head.textContent='Редактирование';panel.setAttribute('aria-label','Редактирование профиля');
+  panel.scrollTop=editScroll;askRemoval.focus({preventScroll:true});
+ }
+ askRemoval.onclick=()=>{
+  if(saving||!sessionKey||!removal.hidden)return;
+  editScroll=panel.scrollTop;
+  const names=[p.first||p.given,p.surname].filter(Boolean).join(' ')||'Без имени';
+  const links=[['Родители',fatherMother(id)],['Супруги',partners(id)],['Дети',children(id)]]
+    .filter(([,ids])=>ids.length).map(([title,ids])=>title+' · '+ids.length).join(' &nbsp; ');
+  removal.innerHTML='<div class="relFor">'+avatar(p,48)+'<div><b>'+esc(names)+'</b><small>'+yearText(p)+'</small>'+
+   (links?'<small>'+links+'</small>':'')+'</div></div>'+
+   '<h3 id="removalTitle">Удалить персону?</h3><div id="removalDetails">'+
+   '<p>Карточка и все её родственные связи исчезнут из древа. Остальные люди останутся. Фотографии сохранятся в альбоме без отметок этого человека.</p>'+
+   (selfId===id?'<p>Это ваш профиль. После удаления можно будет выбрать другой.</p>':'')+
+   (dirty?'<p>Несохранённые изменения в этой карточке пропадут.</p>':'')+
+   '<p class="removeNotice">'+(dbConn?'Удаление сохранится в этом браузере.':'Удаление будет действовать до закрытия страницы.')+
+   ' Для всей семьи удаление вступит в силу после публикации обновления администратором.</p></div>'+
+   '<p role="alert" class="relError" id="personRemovalError" hidden></p>'+
+   '<div class="removeBtns"><button id="cancelPersonRemoval" class="textBtn" type="button">Отмена</button>'+
+   '<button id="confirmPersonRemoval" class="primary" type="button">Удалить</button></div>';
+  const cancel=$('#cancelPersonRemoval'),submit=$('#confirmPersonRemoval'),failure=$('#personRemovalError');
+  cancel.onclick=cancelRemoval;
+  submit.onclick=async()=>{
+   if(saving||!sessionKey||removal.hidden||!submit.isConnected)return;
+   saving=cancel.disabled=submit.disabled=true;
+   removal.setAttribute('aria-busy','true');failure.hidden=true;
+   try{await removePerson(id)}
+   catch(ex){
+    failure.textContent=ex?.message||'Не удалось удалить персону. Попробуйте ещё раз.';
+    failure.hidden=false;failure.scrollIntoView({block:'nearest'});
+   }finally{
+    saving=cancel.disabled=submit.disabled=false;removal.removeAttribute('aria-busy');
+   }
+  };
+  head.textContent='Удаление';panel.setAttribute('aria-label','Удаление персоны');
+  form.hidden=true;removal.hidden=false;panel.scrollTop=0;
+  cancel.focus({preventScroll:true});
+ };
+
  status.onchange=()=>{end.hidden=end.disabled=!status.checked};
  form.oninput=()=>{dirty=true;err.hidden=true;confirmed=''};
  form.cancelEdit=()=>{
   if(saving)return;
+  if(!removal.hidden){cancelRemoval();return}
   if(dirty&&!window.confirm('Отменить несохранённые изменения?'))return;
   drawProfile(id);
  };
  form.querySelector('.cancelEdit').onclick=form.cancelEdit;
  form.onsubmit=async e=>{
-  e.preventDefault();if(saving||!sessionKey)return;
+  e.preventDefault();if(saving||!removal.hidden||!sessionKey)return;
   try{
    const updated=editCandidate(p,form);
    if(sameEntry(p,updated)){drawProfile(id);return}
@@ -3427,7 +3618,7 @@ async function receiveRelease(current){
   const next={revision:header.revision,base,conflicts:[...all.values()]};
   next.conflicts=localIssues(next,out);
   await persist(out,next);
-  sharedState=next;
+  removalState=removalInfo(out);sharedState=next;
   releaseStatus='Семейные данные обновлены. Ваши правки сохранены.';
   return out;
  }catch(e){
@@ -3449,7 +3640,7 @@ async function checkShared(){
  try{
   const d=await receiveRelease(model());
   if(!sessionKey)return;
-  if(before!==sharedState){updatePeople(d.people,d.fams);selfId=gRedirect(selfId);initAlbum(d.pics);allTree()}
+  if(before!==sharedState){updatePeople(d.people,d.fams);forgetRemovedSelf();initAlbum(d.pics);allTree()}
   refreshIssueBadge();
   if(invitations.pending()&&await invitations.accept()){
    checkingFamily=false;panel.inert=false;go('tree',false);
@@ -3458,7 +3649,7 @@ async function checkShared(){
 }
 function communityBlock(){
  const state=sharedState,n=localIssues(state,model()).length;
- return '<section class="edBlock"><div class="edKicker">Древо 0.7</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
+ return '<section class="edBlock"><div class="edKicker">Древо 0.7.1</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
  (publication.online()?esc(releaseStatus||'При каждом входе проверяем обновления.'):'В отдельном HTML-файле нет автоматических обновлений. Для общей версии откройте сайт семьи.')+'</p>'+
  (n?'<button class="assign edAlert" onclick="viewIssues()">Сравнить расхождения · '+n+'</button>':'')+
  (publication.online()?'<button class="assign" id="checkShared" onclick="checkShared()">Проверить обновления</button>':'')+
@@ -3506,7 +3697,8 @@ const invitations=(()=>{
   if(u.protocol!=='https:'||u.username||u.password||privateHost(u.hostname))return '';
   u.search='';u.hash='';
   u.pathname=u.pathname.replace(/\/index\.html$/i,'/');
-  if(!u.pathname.endsWith('/')&&!/\.html?$/i.test(u.pathname))u.pathname+='/';
+  if(/\.html?$/i.test(u.pathname))return '';
+  if(!u.pathname.endsWith('/'))u.pathname+='/';
   return u.href;
  }
  function defaultSite(){
@@ -3517,10 +3709,14 @@ const invitations=(()=>{
   if(!eligible(id)||!person(id))throw Error('Сначала опубликуйте этот профиль и проверьте обновления.');
   const url=address(baseURL);
   if(!url)throw Error('Укажите HTTPS-адрес «Древа» на GitHub Pages.');
-  const signature=await crypto.subtle.sign(spec,signer,message(id));
-  return url+'#me='+id+'&sig='+encodeSig(new Uint8Array(signature));
+  if(signer?.type!=='private'||!signer.usages?.includes('sign'))throw Error('Войдите как администратор.');
+  return url+String(id);
  }
+ // Short links select a published starting profile. Authentication always uses
+ // the family key. Continue to verify signed invitations issued in 0.6/0.7.
  async function read(hash){
+  const pointer=/^#i=([1-9][0-9]{0,15})$/.exec(hash);
+  if(pointer)return Number.isSafeInteger(+pointer[1])?+pointer[1]:0;
   const m=/^#me=([1-9]\d{0,15})&sig=([a-zA-Z0-9_-]{86})$/.exec(hash);
   if(!m||!Number.isSafeInteger(+m[1]))return 0;
   try{
@@ -3534,7 +3730,7 @@ const invitations=(()=>{
   try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
  }
  // iOS copies cookies into a newly installed web app, not the browser's
- // IndexedDB or localStorage. Only the already signed invitation can travel.
+ // IndexedDB or localStorage. Transfer just the profile pointer or legacy signed invitation.
  const installed=()=>navigator.standalone===true||!!window.matchMedia?.('(display-mode: standalone)').matches;
  const mobileSafari=()=>navigator.standalone===false||/iPad|iPhone|iPod/.test(navigator.userAgent||'')||
    (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -3548,7 +3744,7 @@ const invitations=(()=>{
    const pair=document.cookie.split(/;\s*/).find(x=>x.startsWith(cookieName+'='));
    if(!pair)return '';
    const value=pair.slice(cookieName.length+1);
-   if(!/^[A-Za-z0-9_-]{120,160}$/.test(value)){discard();return ''}
+   if(!/^(?:[A-Za-z0-9_-]{6,26}|[A-Za-z0-9_-]{120,160})$/.test(value)){discard();return ''}
    const token=decoder.decode(buf(value.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-value.length%4)%4)));
    if(encodeSig(encoder.encode(token))!==value){discard();return ''}
    return token;
@@ -3566,9 +3762,9 @@ const invitations=(()=>{
    document.cookie=cookieName+'='+encodeSig(encoder.encode(hash))+'; Max-Age=604800'+cookieScope;
   }catch{}
  }
- function direct(){return /^#me=/.test(location.hash||'')}
+ function direct(){return /^#(?:me|i)=/.test(location.hash||'')}
  // Cover the case where the recipient adds the locked page to the Home Screen.
- // Do not store anything until its signature has been checked.
+ // Validate syntax or verify the legacy signature. Resolve the profile only after login.
  async function prepare(){
   if(!direct()||installed()||!mobileSafari()||sessionKey)return;
   const hash=location.hash,seq=++generation;
@@ -3595,7 +3791,7 @@ const invitations=(()=>{
    return false;
   }
   const target=gRedirect(id);
-  if(!target){notice='Профиль пока недоступен. Проверьте обновления в «Семейном архиве».';return false}
+  if(!target||(hash.startsWith('#i=')&&!eligible(target))){notice='Профиль пока недоступен. Проверьте обновления в «Семейном архиве».';return false}
   let remembered=!!selfId;
   if(!selfId){
    selfId=target;
@@ -3656,11 +3852,11 @@ const invitations=(()=>{
     const url=await make(signer,id,base);
     if(stamp!==current||!out.isConnected||!sessionKey)return;
     if(!automatic)try{localStorage.setItem(siteSetting,base)}catch{}
-    out.innerHTML='<label for="invLink">Персональная ссылка</label><input id="invLink" class="invField" readonly spellcheck="false" dir="ltr"><button class="primary switchMe" id="invCopy">'+linkIcon+' Скопировать ссылку</button>'+
+    out.innerHTML='<label for="invLink">Короткая ссылка</label><textarea id="invLink" class="invField" rows="2" readonly spellcheck="false" dir="ltr"></textarea><button class="primary switchMe" id="invCopy">'+linkIcon+' Скопировать ссылку</button>'+
      (typeof navigator.share==='function'?'<button class="assign" id="invShare">Поделиться…</button>':'')+
      '<p id="invFeedback" aria-live="polite"></p>';
     const link=$('#invLink'),copy=$('#invCopy'),feedback=$('#invFeedback');
-    link.value=url;link.onclick=()=>link.select();
+    link.value=url;link.style.height='auto';link.style.height=(link.scrollHeight+2)+'px';link.onclick=()=>link.select();
     copy.onclick=async()=>{
      let ok=false;
      try{await navigator.clipboard.writeText(url);ok=true}catch{
@@ -3718,7 +3914,8 @@ function editionSummary(book,base){
   else if(!sameEntry(p.people,q.people)||!sameEntry(p.main,q.main))tags++;
   pics.delete(p.id);
  }
- const rows=[['Добавлено профилей',fresh],['Изменено профилей',edited],['Изменено связей',changed],['Добавлено снимков',added],['Снято с публикации',pics.size],['Фото с новыми отметками или портретами',tags]];
+ const removedCount=base.people.filter(p=>book.removed?.includes(p.id)).length;
+ const rows=[['Удалено профилей',removedCount],['Добавлено профилей',fresh],['Изменено профилей',edited],['Изменено связей',changed],['Добавлено снимков',added],['Снято с публикации',pics.size],['Фото с новыми отметками или портретами',tags]];
  return rows.some(r=>r[1])?'<div class="edStats">'+rows.filter(r=>r[1]).map(([name,n])=>'<div><span>'+name+'</span><b>'+n+'</b></div>').join('')+'</div>':'<p>Все данные совпадают с общей версией.</p>';
 }
 // GEDCOM 5.5.1 / 7. Input is decoded text. Output strings are plain text, never HTML.
@@ -4102,7 +4299,8 @@ function gAliases(...books){
 }
 function gComplete(next,previous){
  const ids=new Set(next.people.map(p=>p.id)), aliases=gAliases(next);
- return previous.people.every(p=>ids.has(p.id)||aliases.has(p.id)&&ids.has(aliases.get(p.id)));
+ const removed=new Set(next.removed||[]);
+ return previous.people.every(p=>ids.has(p.id)||removed.has(p.id)||aliases.has(p.id)&&ids.has(aliases.get(p.id)));
 }
 function gRedirect(id){return byId.has(+id)?+id:(PEOPLE.find(p=>p.gedMerged?.includes(+id))?.id||0)}
 // Apply only the owner's explicit equivalences. Surviving profiles have preferred
@@ -4154,7 +4352,8 @@ function gFold(book,aliases,original=null){
  const pics=book.pics.map(im=>({...im,people:gSet(im.people.map(map)),main:gSet(im.main.map(map)).filter(n=>chosen.get(n)===im.id)}));
  return {...book,people,fams,pics};
 }
-function gRebase(old,local,next){
+function gRebase(old,local,next){return mergeRemovals(old,local,next)}
+function mergeLive(old,local,next){
  const aliases=gAliases(local,next);
  const prior=gFold(old,aliases),here=gFold(local,aliases,old),incoming=gFold(next,aliases);
  const result=rebaseBook(prior,here,incoming);
@@ -4168,6 +4367,12 @@ function gRebase(old,local,next){
 }
 function gPlan(doc,current){
  const warnings=doc.warnings.slice(),ids=new Map(),uids=new Map(),refs=new Map(),reserved=new Set(),present=new Set(),newIds=[],oldIds=[];
+ const deletedUids=new Set(),deletedRefs=new Set();
+ const deletedSource=r=>{if(r?.uid)deletedUids.add(r.uid);if(r?.ref)deletedRefs.add(r.ref)};
+ for(const id of current.removed||[]){
+  reserved.add(id);deletedSource(archiveData.gedIndex?.[id]);deletedRefs.add('I'+id);
+ }
+ for(const r of current.removedRefs||[])deletedSource(r);
  const approved=gAliases(current),uidRows=new Map(doc.people.filter(p=>p.uid).map(p=>[p.uid,p]));
  for(const p of current.people){
   const r=gMeta(p);reserved.add(p.id);
@@ -4205,7 +4410,9 @@ function gPlan(doc,current){
  }
  let matched=0;
  const use=new Map(),deferred=[];
+ let skippedDeleted=0;
  for(const x of doc.people){
+  if(x.uid?deletedUids.has(x.uid):deletedRefs.has(x.id)){skippedDeleted++;continue}
   let id=x.uid?uids.get(x.uid):null;
   const same=refs.get(x.id);
   if(!id&&same&&!x.uid){
@@ -4226,6 +4433,7 @@ function gPlan(doc,current){
   }
   use.set(id,x);present.add(id);matched++;
  }
+ if(skippedDeleted)warnings.push('Ранее удалённые карточки пропущены · '+skippedDeleted);
  if(!matched)throw Error('Не найдено общих карточек. Выберите обновлённую выгрузку этого древа с исходными идентификаторами.');
  const ambiguous=[];
  for(const x of deferred){
@@ -4238,7 +4446,7 @@ function gPlan(doc,current){
   if(!id||!Number.isSafeInteger(id)||reserved.has(id)||id>=1000000000){do{id=freshId()}while(reserved.has(id))}
   reserved.add(id);ids.set(x.id,id);use.set(id,x);present.add(id);newIds.push(id);
  }
- if(doc.people.length>=100&&matched/doc.people.length<0.45)throw Error('Слишком мало общих идентификаторов. Вероятно, это другое древо. Проверьте выгрузку.');
+ if(doc.people.length>=100&&(matched+skippedDeleted)/doc.people.length<0.45)throw Error('Слишком мало общих идентификаторов. Вероятно, это другое древо. Проверьте выгрузку.');
  for(const p of folded.people)if(!present.has(p.id))oldIds.push(p.id);
  const edits=[],add=[],records=new Map(),base=gBy(archiveData.people);
  for(const [id,x] of use){
@@ -4354,7 +4562,7 @@ function gApply(plan){
   if(!dest.since&&dest.children.length&&kids.length)dest.since=dest.children.reduce((v,id)=>{const year=lookup.get(id).born.y;return year&&(!v||year<v)?year:v},0);
  }
  const clean=updatedFamilies(folded.people,people,fams.filter(f=>f.pair.length===2||f.children.length));
- const out={people,fams:clean,pics:folded.pics};
+ const out={people,fams:clean,pics:folded.pics,...removalInfo(folded)};
  validateBook(out);
  if(!gComplete(out,archiveData))throw Error('Обнаружены пропуски исходных профилей. Изменения отменены.');
  return {out,fields,changed,linked,paired,unions,hasChanges:!!(changed||linked||paired||unions||plan.merges.length||add.length)};
@@ -4476,7 +4684,7 @@ function gedReview(signer,plan,name,version,shared){
 function adminDashboard(signer,importInfo=""){
  const book=model(),n=localIssues(sharedState,book).length;
  showPanel('settings',hdr('Администратор','openManage()')+
- '<div class="pBody edPanel"><div class="edKicker">Древо 0.7</div><button id="invStart" class="assign inviteStart" type="button">'+ico("users",21)+' Пригласить в древо '+ico("chev",17)+'</button><h3>Новый выпуск</h3>'+
+ '<div class="pBody edPanel"><div class="edKicker">Древо 0.7.1</div><button id="invStart" class="assign inviteStart" type="button">'+ico("users",21)+' Пригласить в древо '+ico("chev",17)+'</button><h3>Новый выпуск</h3>'+
   gedAdminBlock(importInfo)+
  '<p>'+(sharedState.revision?'Изменения с '+editionTime(sharedState.revision):'Изменения с первой версии архива')+'</p>'+editionSummary(book,sharedState.base)+
  '<p>В этом выпуске '+humans(book.people.length)+' и '+book.pics.length+' фото. Все ваши локальные изменения станут видны родным после публикации.</p>'+
@@ -4511,11 +4719,11 @@ function adminDashboard(signer,importInfo=""){
    const {entries,header}=await publication.files(book,signer,sessionKey,sharedState.revision);
    if(!button.isConnected||!sessionKey)return;
    const zip=zipRelease(entries);
-   const name='Drevo-data-0.7-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
+   const name='Drevo-data-0.7.1-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
    showPanel('settings',hdr('Администратор','openManage()')+
     '<div class="pBody edPanel"><div class="edMedal">'+ico('check',28)+'</div><h3>Обновление готово</h3><p>'+editionTime(header.revision)+' · '+(zip.size/1048576).toLocaleString('ru-RU',{maximumFractionDigits:2})+' МБ</p>'+
     '<button class="primary switchMe" id="downloadRelease">Скачать ZIP</button><h3>Как опубликовать</h3>'+
-    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.7 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
+    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.7.1 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
     '<p>После публикации откройте сайт и нажмите «Проверить обновления». Родные получат выпуск при следующем входе с интернетом.</p><button class="assign" onclick="openManage()">К семейному архиву</button></div>','Обновление готово');
    $('#downloadRelease').onclick=()=>exportHandle(zip,name);
   }catch(e){error.textContent=e.message||'Не удалось собрать выпуск. Проверьте память устройства.';error.hidden=false}
@@ -4694,7 +4902,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)offerEditi
 
 <script id="yuch-pwa-loader">
 (()=>{
- const VERSION="drevo-0.7.0", REQUIRED=["./index.html","./album.bin","./family.json"];
+ const VERSION="drevo-0.7.1", REQUIRED=["./index.html","./album.bin","./family.json"];
  const set=(state,text)=>{document.documentElement.dataset.yuchOffline=state;document.documentElement.dataset.yuchOfflineDetail=text;};
  const workerVersion=controller=>new Promise(resolve=>{if(!controller)return resolve(null);const ch=new MessageChannel();const timeout=setTimeout(()=>{ch.port1.close();resolve(null);},1000);ch.port1.onmessage=e=>{clearTimeout(timeout);ch.port1.close();resolve(e.data);};try{controller.postMessage('YUCH_VERSION',[ch.port2]);}catch(e){clearTimeout(timeout);resolve(null);}});
  async function verify(reg){

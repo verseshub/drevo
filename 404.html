@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#204b40">
+<title>Древо · Семейный альбом</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:#f7f2e6;color:#203f36;padding:20px;text-align:center;font:16px/1.5 system-ui,sans-serif}
+main{max-width:24rem;padding:36px 24px;border:1px solid #dacdb7;border-radius:20px;background:#fffdf7;box-shadow:0 6px 24px #5d492513}
+h1{font:normal 44px/1 Georgia,serif;margin:0}
+h1::after{content:"";display:block;width:8px;height:8px;margin:20px auto;background:#aa8548;transform:rotate(45deg)}
+p{margin:0 0 22px;color:#5e5141}
+a:not([hidden]){display:inline-block;padding:12px 22px;border-radius:12px;background:#204b40;color:#fffdf7;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Древо</h1>
+<p id="message">Страница не найдена. Проверьте адрес или откройте приглашение заново.</p>
+<a id="open" hidden>Открыть «Древо»</a>
+<noscript>Чтобы открыть семейный альбом, включите JavaScript.</noscript>
+</main>
+<script>
+(()=>{
+  if(!/^https?:$/.test(location.protocol))return;
+  // GitHub Pages may serve this file at /123 or /project/123.
+  const path=location.pathname;
+  const route=/^\/(?:([\w.-]+)\/)?([1-9][0-9]{0,15})\/?$/.exec(path);
+  const project=/^\/([\w.-]+)\/[^/]/.exec(path);
+  if(!route&&!project)return;
+  const base=new URL('/',location.origin);
+  if(project)base.pathname='/'+project[1]+'/';
+  if(route){
+    base.hash='i='+route[2];
+    document.getElementById('message').textContent='Открываем семейное древо…';
+  }
+  const open=document.getElementById('open');
+  open.href=base.href;
+  open.hidden=false;
+  if(route)location.replace(base.href);
+})();
+</script>
+</body>
+</html>
