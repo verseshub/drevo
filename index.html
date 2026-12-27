@@ -1048,38 +1048,98 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #panel .gedReview button:disabled{opacity:.56}
 @media(max-width:480px){.gedTotals{grid-template-columns:1fr 1fr;row-gap:13px}.gedTotals div:nth-child(3){border:none}}
 </style>
-<style>#panel .inviteStart{margin:13px 0 0;justify-content:flex-start;gap:12px;background:#e8eddf;color:#214b40;border:1px solid #bbc8ae;min-height:50px}
-.inviteStart svg:last-child{margin-left:auto}
-.invBody{padding-top:19px}
-.invBody .invIntro{display:flex;align-items:flex-start;gap:13px;margin:6px 0 18px}
-.invIntro>span{display:grid;place-items:center;background:#ece5d1;color:#75582a;width:44px;height:44px;border-radius:50%;flex:none}
-#panel .invIntro h3{margin:0 0 4px;font-size:23px}
-#panel .invIntro p,#panel .invConfig p,#panel .invHint,#panel #invFeedback{margin:4px 0 0;line-height:1.45;font-size:13px}
-#panel .invHint{margin-top:16px}
-#panel .invConfig{margin:0 0 18px;border-bottom:1px solid var(--line);padding-bottom:14px}
-.invBody .searchBox{width:100%;margin-bottom:13px;background:#fffdf7}
-.invBody .searchBox input{font-size:16px}
-.invBody .familyRow span:not(.avatar),.invPerson>div{min-width:0;overflow-wrap:anywhere}
-.invBody .familyRow .avatar,.invPerson .avatar{flex:none}
-#invCard{padding:16px 15px;border-radius:15px;background:#f1ead8;border:1px solid #d5c6a9}
-.invPerson{display:flex;align-items:center;gap:12px}
-.invPerson b{font:400 20px/1.26 var(--serif)}
-.invPerson small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
-#invChange{margin-left:auto;width:32px;height:32px;min-width:32px;background:#faf7ed}
-#invOutput{margin-top:17px;font-size:14px;line-height:1.55;border-top:1px solid var(--line);padding-top:14px;color:#604f39}
-.invBody label:not(.searchBox){display:block;font-size:13px;font-weight:600;margin:0 0 8px}
-.invField{width:100%;background:#fffcf6;border:1px solid var(--line);border-radius:11px;font-size:16px;padding:12px;min-height:46px;color:var(--green)}
-#invOutput button{margin:12px 0 0;min-height:46px;padding:8px 11px}
-#invOutput .assign{background:#fffcf6}
-#invFeedback:empty{display:none}
-#invLink{font-family:inherit;resize:none;line-height:1.32;overflow-wrap:anywhere;display:block;white-space:pre-wrap}
-@media(max-width:359px){.invBody{padding:14px}.invPerson{gap:8px}.invPerson b{font-size:17px}#invOutput button{font-size:13px}}
+<style>
+#top .logo{margin-right:clamp(18px,3vw,60px)}
+#mainNav{gap:clamp(16px,2.1vw,40px)}
+#qSearch{width:clamp(104px,10vw,180px)}
+#top .hTools{gap:clamp(12px,1.4vw,28px)}
+#archiveBtn{min-width:34px;min-height:40px}
+.favStar{border-radius:50%;width:43px;height:43px;align-self:center;display:inline-grid;place-items:center;color:#887653;flex:0 0 auto;transition:color .14s,background-color .14s}
+.favStar[aria-pressed=true],.emptyStar{color:#95641a}
+.favStar[aria-pressed=true] svg,.emptyStar svg{fill:#ebc273;stroke-width:1.55}
+.favStar:focus-visible{outline-offset:-3px}
+@media(hover:hover){.favStar:hover{background:#f4e7c7;color:#86570d}}
+.familyCard .openProfile{margin:0}
+.familyCard .openTree>span:not(.avatar),.personOpen>span:not(.avatar),.findResult .familyRow>span:not(.avatar){min-width:0;overflow-wrap:anywhere}
+.familyCard .openTree{padding-right:4px}
+.entry.withStar{padding:0 9px 0 0;gap:0}
+.personOpen{min-width:0;display:flex;align-items:center;text-align:left;flex:1;gap:13px;padding:17px 4px 17px 17px}
+.personOpen .avatar,.openTree .avatar,.findResult .avatar{flex:none}
+.findResult{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.findResult .familyRow{flex:1;min-width:0}
+.findResult .familyRow>svg{display:none}
+.pTop{position:relative}
+.pTop .favStar{position:absolute;right:22px;top:25px;background:#fffaf0;border:1px solid #d8c8a7;box-shadow:var(--shadow)}
+.favePage .directoryHead{margin-bottom:23px}
+.favEmpty{max-width:400px;margin:8vh auto;text-align:center}
+.favEmpty .emptyStar{width:74px;height:74px;background:#f0e5ca;border-radius:50%;display:grid;place-items:center;margin:0 auto 23px}
+.favEmpty h2{font:400 28px/1.2 var(--serif)}
+.favEmpty p{font-size:15px;line-height:1.6;color:var(--muted);margin:13px auto 22px;max-width:310px;text-wrap:pretty}
+.favEmpty .primary{margin:0 auto}
+#panel .viewOptions h3{margin-top:5px}
+.viewChoice{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 0;cursor:pointer;border-bottom:1px solid var(--line)}
+.viewChoice b{font-size:15px;line-height:1.4;font-weight:550}
+.viewChoice small{display:block;color:var(--muted);font-size:13px;line-height:1.48;margin-top:4px}
+.viewChoice input{appearance:none;-webkit-appearance:none;flex:none;width:48px;height:28px;display:flex;align-items:center;cursor:pointer;border-radius:20px;border:1px solid #acaa99;background:#cfc9b9;padding:2px}
+.viewChoice input:before{display:block;content:'';width:22px;height:22px;background:#fffdf7;border-radius:50%;box-shadow:0 1px 4px #0003;transition:transform .18s}
+.viewChoice input:checked{border-color:var(--green);background:#285647}
+.viewChoice input:checked:before{transform:translateX(20px)}
+.viewChoice input:focus-visible{outline:2px solid #ab7738;outline-offset:3px}
+.viewOptions+.settingsExport{color:var(--green);background:#efebd9}
+#treeJpg:disabled{opacity:.45;cursor:wait}
+#treeJpg{height:46px}
+@media(min-width:720px) and (max-width:1199px){
+ #qSearch{width:40px;padding:0;justify-content:center}
+ #qSearch span{display:none}
+ #mainNav{gap:1.6vw}
+ #mainNav button{font-size:14px;gap:6px}
+ #top .logo{margin-right:2.4vw}
+}
+@media(min-width:720px) and (max-width:1030px){
+ #mainNav button svg{display:none}
+ #top .logo{margin-right:2.5vw;font-size:32px;gap:5px}
+ #top .logo img{width:34px;height:34px}
+ #mainNav{gap:1.65vw}
+ #mainNav button{font-size:clamp(12px,1.57vw,14px)}
+ #top .hTools{gap:7px}
+}
+@media(max-width:719px){
+ #mainNav{gap:0;padding-left:2px;padding-right:2px;display:grid;grid-template-columns:.82fr 1fr 1.09fr 1.13fr .92fr 1.15fr}
+ #mainNav button{min-width:0;gap:5px;font-size:clamp(9px,2.65vw,11.5px);letter-spacing:-.02em}
+ #mainNav button svg{height:20px;width:20px}
+ #qSearch{width:94px;gap:8px;justify-content:center}
+ #qSearch span{display:block}
+ #top .logo{margin-right:4px}
+ .personOpen{padding:13px 4px 13px 13px}
+ .treeHead .treeActions .textBtn,#treeJpg{height:40px;min-height:40px}
+ #treeJpg{min-width:40px;padding:0 9px}
+ #treeJpg span,.treeHead .treeActions .chooseRoot span{display:none}
+ .treeHead .treeActions .chooseRoot{width:40px}
+ .treeHead .treeActions .chooseRoot svg{display:block;width:18px;height:18px}
+ .treeHead .caption{flex:1}
+ .familyCard .favStar{width:39px}
+}
+@media(max-width:359px){
+ #qSearch{width:40px}#qSearch span{display:none}
+ .treeHead .treeActions{gap:4px}
+ .treeHead .treeActions .chooseRoot{display:none}
+ .openTree{gap:7px}
+ .openTree .avatar{--sz:42px!important}
+ .canvasBar .return{padding-inline:7px}
+}
+.startControls .primary svg{color:#ebcd8a}
+@media(max-width:719px){.startControls .primary svg{color:#926522;fill:#f0d392}}
+@media(min-width:720px) and (max-width:850px){
+ .treeHead .treeActions #treeJpg span,.treeHead .treeActions .chooseRoot span{display:none}
+ .treeHead .treeActions #treeJpg,.treeHead .treeActions .chooseRoot{padding-inline:12px}
+}
+
 </style>
 
 
 
 
-<meta name="yuch-version" content="drevo-0.7.1">
+<meta name="yuch-version" content="drevo-0.8.0">
 <meta name="theme-color" content="#132b30"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Древо">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png"><link rel="shortcut icon" href="./favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -1095,6 +1155,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #personRemoval button{min-height:46px;padding:0 10px}
 #confirmPersonRemoval{background:#923d30;border:1px solid #7d352b;color:#fffaf3}
 @media(hover:hover){#deletePerson:hover{background:#f4e2d7}#confirmPersonRemoval:hover{background:#783226}}
+</style>
+<style>
+.node .treeKin{color:#326751;font:600 12px/1.2 Inter,sans-serif;flex:none;margin-top:3px;max-width:100%;white-space:nowrap;letter-spacing:-.015em}
+.narrow .node .treeKin{font-size:17px;margin-top:4px}
+.node.focusNode .treeKin{color:#ead8af}
+.node .life .datePair{display:block;line-height:1.15}
+.node .life{letter-spacing:0}
+.narrow .node .life.longLife,.narrow .node.stackNode .life.longLife{font-size:17px}
+.node .life.longLife{font-size:13px}
+.yearItem .treeKin{color:#326751;font-weight:600}
 </style>
 </head>
 <body class="locked">
@@ -1148,15 +1218,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </div>
 </section>
 
-<header id="top" hidden><button class="logo" onclick="allTree()" aria-label="Древо. Показать всю семью"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBmaWxsPSIjZTNjNDg4Ij4KPGRlZnM+CjxwYXRoIGlkPSJsZiIgZD0iTTAgMFEtNi03IDAtMTRRNi03IDAgMCIvPgo8ZyBpZD0ic2lkZSI+CjxwYXRoIGQ9Ik00OSA2NFE0OCA0MyAzNSAzNVE0NiA0MCA0OSA1MlE1MCA0NCA1MCAyM0w1NCA2MFoiLz4KPHBhdGggZD0iTTQ5IDcwUTQ2IDU4IDIzIDUzUTM3IDU0IDQ1IDU5UTQ0IDU0IDM4IDQ5UTQ5IDU0IDUyIDY1WiIvPgo8cGF0aCBkPSJNNDkgNzZRNDUgNjcgMjMgNjhRNDAgNjQgNDcgNjlaIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzOSAzMCkgcm90YXRlKC0yMCkgc2NhbGUoLjk4KSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzEgMzQpIHJvdGF0ZSgtNDkpIHNjYWxlKDEuMDQpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNSA0NSkgcm90YXRlKC01OCkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4IDQ1KSByb3RhdGUoLTkxKSBzY2FsZSgxLjEyKSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjAgMzkpIHJvdGF0ZSgtMzIpIHNjYWxlKC42OCkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIxIDU0KSByb3RhdGUoLTgwKSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzIgNjIpIHJvdGF0ZSgtODApIHNjYWxlKC43MikiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIzIDYyKSByb3RhdGUoLTk3KSBzY2FsZSguODgpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNSA3Mykgcm90YXRlKC0xMTQpIHNjYWxlKC45KSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDMgNDApIHJvdGF0ZSgtNCkgc2NhbGUoLjYpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyOSAxOSkgcm90YXRlKC0xNikgc2NhbGUoLjU3KSIvPgo8Y2lyY2xlIGN4PSIzNCIgY3k9IjUzIiByPSIyIi8+PGNpcmNsZSBjeD0iMTQiIGN5PSI3MCIgcj0iMS44Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIxMiIgcj0iMS42Ii8+PGNpcmNsZSBjeD0iOSIgY3k9IjQzIiByPSIyIi8+CjwvZz48L2RlZnM+Cjx1c2UgaHJlZj0iI3NpZGUiLz48dXNlIGhyZWY9IiNzaWRlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDAgMCkgc2NhbGUoLTEgMSkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUwIDIxKSBzY2FsZSgxLjE4KSIvPgo8cGF0aCBkPSJNNDYgNTdDNTAgODMgMzkgODEgMjEgODZDMzQgODYgMzkgODQgNDIgODRMMzUgOTJMNDkgODRMNTAgOTVMNTIgODVMNjcgOTJMNTkgODRMODAgODZDNTggODAgNTEgODIgNTQgNTdaIi8+Cjwvc3ZnPgo=">Древо</button>
+<header id="top" hidden><button class="logo" onclick="allTree()" aria-label="Древо. Открыть поиск"><img alt="" src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBmaWxsPSIjZTNjNDg4Ij4KPGRlZnM+CjxwYXRoIGlkPSJsZiIgZD0iTTAgMFEtNi03IDAtMTRRNi03IDAgMCIvPgo8ZyBpZD0ic2lkZSI+CjxwYXRoIGQ9Ik00OSA2NFE0OCA0MyAzNSAzNVE0NiA0MCA0OSA1MlE1MCA0NCA1MCAyM0w1NCA2MFoiLz4KPHBhdGggZD0iTTQ5IDcwUTQ2IDU4IDIzIDUzUTM3IDU0IDQ1IDU5UTQ0IDU0IDM4IDQ5UTQ5IDU0IDUyIDY1WiIvPgo8cGF0aCBkPSJNNDkgNzZRNDUgNjcgMjMgNjhRNDAgNjQgNDcgNjlaIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzOSAzMCkgcm90YXRlKC0yMCkgc2NhbGUoLjk4KSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzEgMzQpIHJvdGF0ZSgtNDkpIHNjYWxlKDEuMDQpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNSA0NSkgcm90YXRlKC01OCkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4IDQ1KSByb3RhdGUoLTkxKSBzY2FsZSgxLjEyKSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjAgMzkpIHJvdGF0ZSgtMzIpIHNjYWxlKC42OCkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIxIDU0KSByb3RhdGUoLTgwKSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzIgNjIpIHJvdGF0ZSgtODApIHNjYWxlKC43MikiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIzIDYyKSByb3RhdGUoLTk3KSBzY2FsZSguODgpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNSA3Mykgcm90YXRlKC0xMTQpIHNjYWxlKC45KSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDMgNDApIHJvdGF0ZSgtNCkgc2NhbGUoLjYpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyOSAxOSkgcm90YXRlKC0xNikgc2NhbGUoLjU3KSIvPgo8Y2lyY2xlIGN4PSIzNCIgY3k9IjUzIiByPSIyIi8+PGNpcmNsZSBjeD0iMTQiIGN5PSI3MCIgcj0iMS44Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIxMiIgcj0iMS42Ii8+PGNpcmNsZSBjeD0iOSIgY3k9IjQzIiByPSIyIi8+CjwvZz48L2RlZnM+Cjx1c2UgaHJlZj0iI3NpZGUiLz48dXNlIGhyZWY9IiNzaWRlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDAgMCkgc2NhbGUoLTEgMSkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUwIDIxKSBzY2FsZSgxLjE4KSIvPgo8cGF0aCBkPSJNNDYgNTdDNTAgODMgMzkgODEgMjEgODZDMzQgODYgMzkgODQgNDIgODRMMzUgOTJMNDkgODRMNTAgOTVMNTIgODVMNjcgOTJMNTkgODRMODAgODZDNTggODAgNTEgODIgNTQgNTdaIi8+Cjwvc3ZnPgo=">Древо</button>
 <nav id="mainNav" aria-label="Разделы"></nav>
-<div class="hTools"><button id="qSearch" aria-label="Поиск по имени или фамилии" onclick="finder()"></button>
-<button id="archiveBtn" onclick="openManage()" title="Семейный архив" aria-label="Семейный архив"><svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round"><path d="M3 8h18v13H3zM2 4h20v4H2zM9 12h6"/></svg></button><span class="sep"></span><button id="identity" onclick="settings()" aria-label="Мой профиль и настройки"></button></div></header>
+<div class="hTools"><button id="qSearch" aria-label="Поиск" title="Поиск" onclick="finder()"></button>
+<button id="archiveBtn" onclick="openManage()" title="Семейный архив" aria-label="Семейный архив"><svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round"><path d="M3 8h18v13H3zM2 4h20v4H2zM9 12h6"/></svg></button></div></header>
 <main id="content" hidden></main>
 <div id="shade" hidden><aside id="panel" role="dialog" aria-modal="true" aria-label="Карточка" tabindex="-1"></aside></div>
 <div id="toast" role="status"></div>
 <script>'use strict';
 const INK={
+  settings:'<path d="m9.65 2-.5 2.25-1.82 1.06-2.2-.69L2.8 8.68l1.72 1.57v3.5L2.8 15.32l2.33 4.06 2.2-.69 1.82 1.06.5 2.25h4.7l.5-2.25 1.82-1.06 2.2.69 2.33-4.06-1.72-1.57v-3.5l1.72-1.57-2.33-4.06-2.2.69-1.82-1.06L14.35 2Z"/><circle cx="12" cy="12" r="3.5"/>',
+  download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
   edit:'<path d="M14.5 5.5l4 4M5 15l-1.4 5.4L9 19 20.3 7.7a2.8 2.8 0 0 0-4-4L5 15Z"/>',
   tree:'<rect x="9" y="2" width="6" height="6" rx="1.5"/><rect x="2" y="16" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M12 8v4m-7 4v-4h14v4"/>',
   users:'<circle cx="9" cy="7.5" r="3.5"/><path d="M1.5 20v-1.3c0-3 3-5 7.5-5s7.5 2 7.5 5V20m-1-16a3.5 3.5 0 0 1 0 7m2 3q5 1 5 6"/>',
@@ -1225,7 +1297,7 @@ function atYear(p,y){
  let end=p.died?.y===y?p.died:y===today().y?today():{y,m:12,d:31};
  return age(p,end);
 }
-let selfId=0;
+
 let tab='tree',root=0,timeYear=null,lastYear=1935,playing=0,historyTree=[],memory=null,compactOpen=innerHeight>=780;
 let listQuery='',listFilter='Все',modalKind='',activeId=0,trail=[],lastElement=null;
 function avatar(p,n=44){
@@ -1233,17 +1305,17 @@ function avatar(p,n=44){
  return '<span class="avatar '+p.sex+'" style="--sz:'+n+'px" aria-hidden="true">'+(pic?'<img src="'+pic+'" alt="">':esc(p.given[0]+(p.surname[0]||'')))+'</span>';
 }
 function header(){
- $('#mainNav').innerHTML=[['tree','Древо','tree'],['people','Родные','users'],['calendar','Календарь','calendar'],['album','Альбом','image']].map(([id,s,k])=>'<button data-tab="'+id+'" '+(tab===id?'aria-current="page"':'')+' onclick="go(\''+id+'\')">'+ico(k,19)+'<span>'+s+'</span></button>').join('');
- $('#qSearch').innerHTML=ico('search',19)+'<span>Поиск по семье</span>';
- $('#identity').innerHTML=(person(selfId)?avatar(person(selfId),37):'<span class="anonymous">'+ico('users',19)+'</span>')+ico('down',14);
+ $('#mainNav').innerHTML=[['tree','Древо','tree'],['people','Персоны','users'],['favorites','Фавориты','star'],['calendar','Календарь','calendar'],['album','Альбом','image'],['settings','Настройки','settings']].map(([id,s,k])=>'<button data-tab="'+id+'" '+(tab===id?'aria-current="page"':'')+' onclick="go(\''+id+'\')">'+ico(k,19)+'<span>'+s+'</span></button>').join('');
+ $('#qSearch').innerHTML=ico('search',19)+'<span>Поиск</span>';
 }
 function toast(t){clearTimeout(toast.t);$('#toast').textContent=t;$('#toast').classList.add('on');toast.t=setTimeout(()=>$('#toast').classList.remove('on'),2500)}
 function go(where,keep=true){
- if(!sessionKey)return; if(where==='tree'&&tab==='tree')keep=false;
+ if(!sessionKey)return; if(where==='settings')return settings(); if(where==='tree'&&tab==='tree')keep=false;
  if(tab==='tree'&&where!=='tree')rememberView();
  closePanel();stopPlay();tab=where;header();content.scrollTop=0;content.className=tab==='tree'?'treeView':'';
  if(tab==='tree')renderTree(keep);
  if(tab==='people')renderPeople();
+ if(tab==='favorites')renderFavorites();
  if(tab==='calendar')renderCalendar();
  if(tab==='album')renderAlbum();
 }
@@ -1252,12 +1324,13 @@ function refreshPhotos(){
  header();
  if(tab==='tree'&&root)drawNodes();if(tab==='tree'&&!root)familyStart();
  if(tab==='people')peopleResults();
+ if(tab==='favorites')renderFavorites();
  if(tab==='calendar')renderCalendar(true);
  if(tab==='album')renderAlbum();
  content.scrollTop=pos;
  if(modalKind==='profile'){let top=panel.scrollTop;drawProfile(activeId);panel.scrollTop=top}
  if(modalKind==='settings')settings();
- if(modalKind==='finder'||modalKind==='pick')findResults();
+ if(modalKind==='finder')findResults();
 }
 ;
 // Envelopes use Web Crypto in a secure browser context. Family access is opt-in on a personal device.
@@ -1304,7 +1377,7 @@ async function fullPhoto(meta){
 function updatePeople(people,fams){
  PEOPLE.splice(0,PEOPLE.length,...people);FAMS.splice(0,FAMS.length,...fams);byId.clear();
  for(const p of people)byId.set(p.id,p);
- rebuildGraph();
+ rebuildGraph();reconcileFavorites();
  MINYEAR=Math.min(1876,...people.map(p=>p.born?.y).filter(y=>y>0));
 }
 function openLocal(){
@@ -1386,14 +1459,6 @@ function withoutPeople(book,ids,extraRefs=[]){
  const pics=book.pics.map(im=>im.people.some(id=>gone.has(id))?{...im,people:im.people.filter(keep),main:im.main.filter(keep)}:im);
  return {...book,people,fams,pics,removed:[...gone],removedRefs:[...refs.values()]};
 }
-function forgetRemovedSelf(){
- if(selfId&&!person(selfId)){
-  const survivor=gRedirect(selfId);
-  selfId=survivor;
-  try{localStorage.setItem(localTag+'-me',String(survivor))}catch{}
-  if(!survivor)invitations.discard();
- }
-}
 async function removePerson(id){
  if(!sessionKey||!person(id))throw Error('Профиль не найден.');
  if(writePending||checkingFamily)throw Error('Дождитесь окончания сохранения.');
@@ -1405,11 +1470,10 @@ async function removePerson(id){
   await persist(next,state);
   if(!sessionKey||key!==sessionKey)return;
   sharedState=state;removalState=removalInfo(next);
-  updatePeople(next.people,next.fams);initAlbum(next.pics);forgetRemovedSelf();
+  updatePeople(next.people,next.fams);initAlbum(next.pics);
   refreshIssueBadge();pendingMerge=null;
-  if(!person(root))root=selfId||0;
+  if(!person(root))root=0;
   resetAncestorPath();historyTree=[];scene=memory=actorYear=timeYear=null;asList=false;startText='';
-  if(invitations.pending()&&location.hash==='#i='+id)history.replaceState(history.state,'',location.pathname+location.search);
  }finally{panel.inert=false}
  go(tab,false);
  toast(dbConn?'Персона удалена на этом устройстве':'Удалено до закрытия страницы. Сохраните архив.');
@@ -1627,7 +1691,7 @@ async function acceptAdditions(){
    d=withoutPeople(d,removals);validateBook(d);
   }
   const next={...sharedState,conflicts:pendingMerge.fromRelease?[]:localIssues(sharedState,d)};
-  panel.inert=true;await persist(d,next);removalState=removalInfo(d);sharedState=next;refreshIssueBadge();updatePeople(d.people,d.fams);forgetRemovedSelf();
+  panel.inert=true;await persist(d,next);removalState=removalInfo(d);sharedState=next;refreshIssueBadge();updatePeople(d.people,d.fams);
   initAlbum(d.pics);pendingMerge=null;closePanel();allTree();toast(dbConn?'Изменения сохранены':'Правки временные. Сохраните файл архива.');
  }catch(e){error.textContent=e.message;error.hidden=false}
  finally{panel.inert=false}
@@ -1662,20 +1726,16 @@ async function unlockFamily(key){
  const current=local?model(local.people,local.fams,local.pics):prior.base;
  const active=await receiveRelease(current);
  if(key!==sessionKey)return;
- removalState=removalInfo(active);updatePeople(active.people,active.fams);
+ loadPreferences();removalState=removalInfo(active);updatePeople(active.people,active.fams);
  initAlbum(active.pics);refreshIssueBadge();
- let pref=null;
- try{pref=localStorage.getItem(localTag+'-me')}catch{}
- selfId=gRedirect(+pref);root=selfId;
- if(pref&&!selfId&&removalState.removed?.includes(+pref))try{localStorage.removeItem(localTag+'-me')}catch{}
- await invitations.accept();
- if(key!==sessionKey)return;
+ root=0;startText='';tab='tree';listQuery='';listFilter='Все';
+ historyTree=[];scene=memory=actorYear=timeYear=null;asList=false;resetAncestorPath();
+ if(location.hash)try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
  $('#top').hidden=false;content.hidden=false;$('#cover').hidden=true;document.body.classList.remove('locked');
  go('tree',false);
  if(!dbConn)toast('Сохраняйте изменения через «Семейный архив»');
  else if(sharedState!==prior)toast(sharedState.conflicts.length?'Обновлено. Расхождения в «Семейном архиве»':'Древо обновлено. Ваши правки сохранены.');
  else if(releaseStatus.startsWith('Не удалось'))toast('Обновление отложено. Подробности в «Семейном архиве».');
- invitations.warn();
 }
 function clearSession(){
  removalState={};
@@ -1684,14 +1744,14 @@ function clearSession(){
  dbConn?.close();dbConn=null;
  clearAlbum();mediaData=mediaWaiting=null;
  PEOPLE.length=FAMS.length=0;byId.clear();rebuildGraph();
- scene=memory=actorYear=null;historyTree=[];startText="";root=selfId=0;timeYear=null;listQuery='';listFilter='Все';
- $('#identity').replaceChildren();$('#toast').replaceChildren();$('#top').hidden=true;content.hidden=true;content.replaceChildren();
+ scene=memory=actorYear=null;historyTree=[];startText="";root=0;favorites.clear();timeYear=null;listQuery='';listFilter='Все';
+ $('#toast').replaceChildren();$('#top').hidden=true;content.hidden=true;content.replaceChildren();
  document.body.classList.add('locked');$('#cover').hidden=false;$('#passInput').value='';
  location.reload();
 }
 ;
 function describe(a,b){
- if(!a||!b)return ''; if(a===b)return 'Это я';
+ if(!a||!b)return ''; if(a===b)return '';
  if(fatherMother(a).includes(b))return sex(b,'Отец','Мать');
  if(children(a).includes(b))return sex(b,'Сын','Дочь');
  if(siblings(a).includes(b)){
@@ -1723,7 +1783,7 @@ function describe(a,b){
 let cachedPaths=null;
 function pathTo(a,b){
  if(!a||!b)return [];
- const cache=a===selfId;
+ const cache=a===root;
  if(cache&&cachedPaths?.a===a)return cachedPaths.paths.get(b)||[];
  const paths=new Map([[a,[a]]]);
  for(const [i,trail] of paths){
@@ -1745,7 +1805,6 @@ function closePanel(){
  if(modalKind==='merge')pendingMerge=null;
  modalKind='';shade.hidden=true;panel.innerHTML='';activeId=0;trail=[];$('#top').inert=content.inert=false;
  if(lastElement?.isConnected)lastElement.focus({preventScroll:true});
- invitations.resume();
 }
 const closer=()=>iconsize('close','Закрыть карточку','closePanel()');
 function hdr(title,cb='',extras=''){
@@ -1758,7 +1817,7 @@ function profile(id){
 }
 function goTrail(){
  const prev=trail.pop();if(!prev)return closePanel();
- if('search' in prev)finder(false,prev.search);
+ if('search' in prev)finder(prev.search);
  else {activeId=prev.id;drawProfile(prev.id)}
  panel.scrollTop=prev.y||0;
 }
@@ -1767,38 +1826,114 @@ function relationRow(p,relation,action='profile'){
 }
 function drawProfile(id){
  const profileGed=gMeta(person(id))?.last||{},gedDetails=person(id).gedExtra??profileGed.gedExtra,gedNames=person(id).gedNames??profileGed.gedNames;
- const p=person(id),t=tab==='tree'&&timeYear!==null&&visibleIn(p,timeYear),r=selfId?pathTo(selfId,id):[];
+ const p=person(id),t=tab==='tree'&&timeYear!==null&&visibleIn(p,timeYear),r=viewPrefs.kin&&root?pathTo(root,id):[];
  const linked=[...new Set([...fatherMother(id),...siblings(id),...partners(id),...children(id)])];
  const ageText=(p.died&&p.born.y&&p.died.y&&p.died.y>=p.born.y?sex(id,'Прожил ','Прожила '):'')+age(p);
  const detail=(label,info)=>'<div class="pLine"><span>'+label+'</span><strong>'+info+'</strong></div>';
  let kin='';
- if(selfId&&id!==selfId&&r.length){
-  kin='<details class="kin"><summary>'+ico('route',18)+'<span>'+describe(selfId,id)+'</span>'+ico('down',16)+'</summary><div class="kinPath">'+r.map((i,index)=>'<button onclick="profile('+i+')">'+avatar(person(i),31)+'<span>'+full(person(i))+'</span><small>'+(index===0?'Я':describe(r[index-1],i))+'</small></button>').join('')+'</div></details>';
+ if(root&&id!==root&&r.length){
+  kin='<details class="kin"><summary>'+ico('route',18)+'<span>'+esc(treeKin(id)||describe(root,id))+'</span>'+ico('down',16)+'</summary><div class="kinPath">'+r.map((i,index)=>'<button onclick="profile('+i+')">'+avatar(person(i),31)+'<span>'+full(person(i))+'</span><small>'+(index===0?'Начало древа':describe(r[index-1],i))+'</small></button>').join('')+'</div></details>';
  }
  showPanel('profile',hdr('Профиль',trail.length?'goTrail()':'','<button class="editLink" aria-label="Редактировать профиль" onclick="editProfile('+id+')">'+ico('edit',17)+' Изменить</button>')+
-  '<div class="pTop"><button class="portraitButton" aria-label="'+(getPortrait(id)?'Открыть портрет':'Добавить фото')+'" onclick="viewPortrait('+id+')">'+avatar(p,84)+'</button><h2>'+esc(p.first)+' '+esc(p.surname)+'</h2>'+(p.maiden?'<div class="birthName">При рождении — '+esc(p.maiden)+'</div>':'')+
-  '<div class="pAge">'+ageText+(id===selfId?' · Это я':'')+'</div>'+
+  '<div class="pTop">'+starButton(p)+'<button class="portraitButton" aria-label="'+(getPortrait(id)?'Открыть портрет':'Добавить фото')+'" onclick="viewPortrait('+id+')">'+avatar(p,84)+'</button><h2>'+esc(p.first)+' '+esc(p.surname)+'</h2>'+(p.maiden?'<div class="birthName">При рождении — '+esc(p.maiden)+'</div>':'')+
+  '<div class="pAge">'+ageText+'</div>'+
   (t?'<div class="snap">В '+timeYear+' году · '+atYear(p,timeYear)+'</div>':'')+
   '<button class="primary" onclick="focusTree('+id+')">'+ico('tree',18)+' Построить древо</button></div>'+
   '<div class="pBody">'+kin+'<section class="lifeFacts">'+detail('Рождение',dateText(p.born)+(p.city?'<br>'+esc(p.city):''))+
   (p.died?detail('Смерть',dateText(p.died)+(p.deathCity?'<br>'+esc(p.deathCity):'')):'')+(p.died&&p.cause?detail('Причина смерти',esc(p.cause)):'')+(p.job?detail('Профессия',esc(p.job)):'')+(p.residences?.length?detail('Места проживания',[...new Set(p.residences)].map(esc).join('<br>')):'')+(p.warning?'<p class="dateWarn">'+esc(p.warning)+'</p>':'')+'</section>'+
-  relativeButtons(id)+albumSection(id)+'<h3>Семья</h3><div class="family">'+(linked.map(i=>relationRow(person(i),describe(id,i))).join('')||'<p class="emptyBirth">Родные пока не указаны</p>')+'</div>'+
+  relativeButtons(id)+albumSection(id)+'<h3>Семья</h3><div class="family">'+(linked.map(i=>relationRow(person(i),describe(id,i))).join('')||'<p class="emptyBirth">Связи пока не указаны</p>')+'</div>'+
   (gedNames?.length?'<h3>Другие имена</h3><p class="bio">'+esc(gedNames.join(' · '))+'</p>':'')+
   (gedDetails?'<details class="miss"><summary>Сведения и источники GEDCOM</summary><p class="bio">'+esc(gedDetails)+'</p></details>':'')+
   (p.note?'<h3>Из семейных записей</h3><p class="bio">'+esc(p.note)+'</p>':'')+
-  (id!==selfId?'<button class="assign" onclick="setMe('+id+')">'+ico('home',17)+' Выбрать как свой профиль</button>':'')+'</div>',full(p));
+  '</div>',full(p));
 }
-function setMe(id){
- invitations.discard();
- resetAncestorPath();
- selfId=+id;
- try{localStorage.setItem(localTag+'-me',String(selfId))}catch{}
- closePanel();historyTree=[];memory=null;root=selfId;timeYear=null;asList=false;compactOpen=innerHeight>=780;
- go('tree',false);if(selfId)toast('Моё древо · '+person(selfId).given);
+const favorites=new Set();
+const viewPrefs={fullDates:false,kin:true};
+const faveKey=localTag+'-favorites',viewKey=localTag+'-tree-view';
+function readPreference(key,fallback){
+ try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
+}
+function savePreference(key,value){
+ try{localStorage.setItem(key,JSON.stringify(value));return true}
+ catch{toast('Настройки доступны до закрытия вкладки. Проверьте память браузера.');return false}
+}
+function loadPreferences(){
+ favorites.clear();
+ const items=readPreference(faveKey,[]);
+ if(Array.isArray(items))for(const n of items)if(Number.isSafeInteger(n)&&n>0)favorites.add(n);
+ const prefs=readPreference(viewKey,{});
+ viewPrefs.fullDates=prefs.fullDates===true;viewPrefs.kin=prefs.kin!==false;
+}
+function reconcileFavorites(){
+ if(!favorites.size)return;
+ const gone=new Set(removalState.removed||[]),updated=new Set();
+ for(const n of favorites){
+  const id=gRedirect(n);
+  if(id)updated.add(id);
+  else if(!gone.has(n))updated.add(n); // a new family release may be temporarily offline
+ }
+ if(updated.size===favorites.size&&[...updated].every(id=>favorites.has(id)))return;
+ favorites.clear();for(const n of updated)favorites.add(n);
+ savePreference(faveKey,[...favorites]);
+}
+function starTitle(p){
+ return (favorites.has(p.id)?'Убрать из фаворитов':'Добавить в фавориты')+' · '+[p.given,p.surname].filter(Boolean).join(' ');
+}
+function starButton(p){
+ const label=esc(starTitle(p));
+ return '<button type="button" class="favStar" data-star-for="'+p.id+'" aria-pressed="'+favorites.has(p.id)+'" title="'+label+'" aria-label="'+label+'" onclick="toggleFavorite('+p.id+')">'+ico('star',21)+'</button>';
+}
+function refreshStars(){
+ for(const el of $$('[data-star-for]')){
+  const id=Number(el.dataset.starFor),p=person(id);
+  if(!p)continue;
+  el.setAttribute('aria-pressed',String(favorites.has(id)));
+  el.setAttribute('aria-label',starTitle(p));el.title=starTitle(p);
+ }
+ if(tab==='favorites')renderFavorites();
+}
+function toggleFavorite(id){
+ if(!sessionKey||!person(id))return;
+ if(favorites.has(id))favorites.delete(id);else favorites.add(id);
+ savePreference(faveKey,[...favorites]);refreshStars();
+}
+function personTile(p,details){
+ return '<div class="familyCard"><button class="openTree" title="Построить древо" onclick="focusTree('+p.id+')">'+avatar(p,62)+'<span><b>'+full(p)+'</b><small>'+details+'</small></span></button>'+starButton(p)+'<button class="openProfile" title="Открыть профиль" aria-label="Профиль · '+full(p)+'" onclick="profile('+p.id+')">'+ico('chev',19)+'</button></div>';
+}
+function renderFavorites(){
+ const list=[...favorites].map(person).filter(Boolean).sort((a,b)=>a.surname.localeCompare(b.surname,'ru')||a.given.localeCompare(b.given,'ru')||a.born.y-b.born.y);
+ content.innerHTML='<div class="directory favePage"><div class="directoryHead"><h1>Фавориты <sup>'+list.length+'</sup></h1></div>'+
+  (list.length?'<div id="entries">'+list.map(p=>personTile(p,displayName(p))).join('')+'</div>':
+  '<div class="favEmpty"><span class="emptyStar">'+ico('star',36)+'</span><h2>Пока нет фаворитов</h2><p>Нажмите на звёздочку рядом с именем. Здесь можно будет открыть древо этого человека одним касанием.</p><button class="primary" onclick="allTree()">'+ico('search',18)+' Найти человека</button></div>')+'</div>';
+}
+function setViewPref(key,value){
+ if(!sessionKey||!['fullDates','kin'].includes(key))return;
+ viewPrefs[key]=!!value;
+ savePreference(viewKey,viewPrefs);
+ refreshViewSettings();
+}
+function refreshViewSettings(){
+ const dates=$('#prefDates'),kin=$('#prefKin');
+ if(dates)dates.checked=viewPrefs.fullDates;
+ if(kin)kin.checked=viewPrefs.kin;
+ if(!root)return;
+ memory=null;
+ if(tab==='tree'&&$('#stage'))renderTree(false);
+}
+window.addEventListener('storage',e=>{
+ if(!sessionKey||![faveKey,viewKey].includes(e.key))return;
+ loadPreferences();reconcileFavorites();refreshStars();
+ if(e.key===viewKey)refreshViewSettings();
+});
+function appearanceControls(){
+ return '<section class="viewOptions"><h3>На схеме древа</h3>'+
+ '<label class="viewChoice"><span><b>Полные даты рождения и смерти</b><small>Выключите, чтобы оставить только годы.</small></span><input type="checkbox" role="switch" id="prefDates" '+(viewPrefs.fullDates?'checked':'')+' onchange="setViewPref(\'fullDates\',this.checked)"></label>'+
+ '<label class="viewChoice"><span><b>Степень родства</b><small>Относительно человека, для которого построено древо.</small></span><input type="checkbox" role="switch" id="prefKin" '+(viewPrefs.kin?'checked':'')+' onchange="setViewPref(\'kin\',this.checked)"></label></section>'+
+ (root&&tab==='tree'&&scene?.ids?.size?'<button class="assign settingsExport" onclick="closePanel();saveTreeJpg()">'+ico('download',19)+' Скачать древо в JPG</button>':'')+
+ '<h3>На этом устройстве</h3><p>Фавориты и настройки хранятся в этом браузере. Они видны только здесь.</p>';
 }
 function settings(){
- const p=person(selfId);
- showPanel('settings',hdr('Мой профиль')+'<div class="pBody">'+(p?'<div class="family">'+relationRow(p,'Открыть профиль')+'</div>':'<p>Вы просматриваете семейный архив. Выберите себя, чтобы увидеть своё древо и степень родства.</p>')+'<button class="primary switchMe" onclick="finder(true)">'+(p?'Выбрать другой профиль':'Выбрать себя')+'</button>'+(p?'<button class="assign" onclick="setMe(0)">Смотреть без своего профиля</button><p>Кнопка «Моё древо» и степень родства привязаны к вашему профилю. Просмотр других ветвей его не меняет.</p>':'')+'<button class="assign" onclick="openManage()">Семейный архив</button>'+deviceEntry.controls()+'<h3>О древе</h3><p>В архиве '+humans(PEOPLE.length)+'. Пунктир соединяет бывших супругов. Изменения хранятся в этом браузере. Сохраните копию через «Семейный архив» перед сменой устройства или очисткой данных.</p><div class="studio"><img width="45" alt="" src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBmaWxsPSIjZTNjNDg4Ij4KPGRlZnM+CjxwYXRoIGlkPSJsZiIgZD0iTTAgMFEtNi03IDAtMTRRNi03IDAgMCIvPgo8ZyBpZD0ic2lkZSI+CjxwYXRoIGQ9Ik00OSA2NFE0OCA0MyAzNSAzNVE0NiA0MCA0OSA1MlE1MCA0NCA1MCAyM0w1NCA2MFoiLz4KPHBhdGggZD0iTTQ5IDcwUTQ2IDU4IDIzIDUzUTM3IDU0IDQ1IDU5UTQ0IDU0IDM4IDQ5UTQ5IDU0IDUyIDY1WiIvPgo8cGF0aCBkPSJNNDkgNzZRNDUgNjcgMjMgNjhRNDAgNjQgNDcgNjlaIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzOSAzMCkgcm90YXRlKC0yMCkgc2NhbGUoLjk4KSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzEgMzQpIHJvdGF0ZSgtNDkpIHNjYWxlKDEuMDQpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNSA0NSkgcm90YXRlKC01OCkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4IDQ1KSByb3RhdGUoLTkxKSBzY2FsZSgxLjEyKSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjAgMzkpIHJvdGF0ZSgtMzIpIHNjYWxlKC42OCkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIxIDU0KSByb3RhdGUoLTgwKSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzIgNjIpIHJvdGF0ZSgtODApIHNjYWxlKC43MikiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIzIDYyKSByb3RhdGUoLTk3KSBzY2FsZSguODgpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNSA3Mykgcm90YXRlKC0xMTQpIHNjYWxlKC45KSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDMgNDApIHJvdGF0ZSgtNCkgc2NhbGUoLjYpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyOSAxOSkgcm90YXRlKC0xNikgc2NhbGUoLjU3KSIvPgo8Y2lyY2xlIGN4PSIzNCIgY3k9IjUzIiByPSIyIi8+PGNpcmNsZSBjeD0iMTQiIGN5PSI3MCIgcj0iMS44Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIxMiIgcj0iMS42Ii8+PGNpcmNsZSBjeD0iOSIgY3k9IjQzIiByPSIyIi8+CjwvZz48L2RlZnM+Cjx1c2UgaHJlZj0iI3NpZGUiLz48dXNlIGhyZWY9IiNzaWRlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDAgMCkgc2NhbGUoLTEgMSkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUwIDIxKSBzY2FsZSgxLjE4KSIvPgo8cGF0aCBkPSJNNDYgNTdDNTAgODMgMzkgODEgMjEgODZDMzQgODYgMzkgODQgNDIgODRMMzUgOTJMNDkgODRMNTAgOTVMNTIgODVMNjcgOTJMNTkgODRMODAgODZDNTggODAgNTEgODIgNTQgNTdaIi8+Cjwvc3ZnPgo=">© Студия ЮЧ<br>2026</div></div>','Мой профиль');
+ showPanel('settings',hdr('Настройки')+'<div class="pBody">'+appearanceControls()+'<button class="assign" onclick="openManage()">Семейный архив</button>'+deviceEntry.controls()+'<h3>О древе</h3><p>В архиве '+humans(PEOPLE.length)+'. Пунктир соединяет бывших супругов. Изменения хранятся в этом браузере. Сохраните копию через «Семейный архив» перед сменой устройства или очисткой данных.</p><div class="studio"><img width="45" alt="" src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBmaWxsPSIjZTNjNDg4Ij4KPGRlZnM+CjxwYXRoIGlkPSJsZiIgZD0iTTAgMFEtNi03IDAtMTRRNi03IDAgMCIvPgo8ZyBpZD0ic2lkZSI+CjxwYXRoIGQ9Ik00OSA2NFE0OCA0MyAzNSAzNVE0NiA0MCA0OSA1MlE1MCA0NCA1MCAyM0w1NCA2MFoiLz4KPHBhdGggZD0iTTQ5IDcwUTQ2IDU4IDIzIDUzUTM3IDU0IDQ1IDU5UTQ0IDU0IDM4IDQ5UTQ5IDU0IDUyIDY1WiIvPgo8cGF0aCBkPSJNNDkgNzZRNDUgNjcgMjMgNjhRNDAgNjQgNDcgNjlaIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzOSAzMCkgcm90YXRlKC0yMCkgc2NhbGUoLjk4KSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzEgMzQpIHJvdGF0ZSgtNDkpIHNjYWxlKDEuMDQpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNSA0NSkgcm90YXRlKC01OCkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4IDQ1KSByb3RhdGUoLTkxKSBzY2FsZSgxLjEyKSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjAgMzkpIHJvdGF0ZSgtMzIpIHNjYWxlKC42OCkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIxIDU0KSByb3RhdGUoLTgwKSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzIgNjIpIHJvdGF0ZSgtODApIHNjYWxlKC43MikiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIzIDYyKSByb3RhdGUoLTk3KSBzY2FsZSguODgpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzNSA3Mykgcm90YXRlKC0xMTQpIHNjYWxlKC45KSIvPgo8dXNlIGhyZWY9IiNsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDMgNDApIHJvdGF0ZSgtNCkgc2NhbGUoLjYpIi8+Cjx1c2UgaHJlZj0iI2xmIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyOSAxOSkgcm90YXRlKC0xNikgc2NhbGUoLjU3KSIvPgo8Y2lyY2xlIGN4PSIzNCIgY3k9IjUzIiByPSIyIi8+PGNpcmNsZSBjeD0iMTQiIGN5PSI3MCIgcj0iMS44Ii8+PGNpcmNsZSBjeD0iNDIiIGN5PSIxMiIgcj0iMS42Ii8+PGNpcmNsZSBjeD0iOSIgY3k9IjQzIiByPSIyIi8+CjwvZz48L2RlZnM+Cjx1c2UgaHJlZj0iI3NpZGUiLz48dXNlIGhyZWY9IiNzaWRlIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMDAgMCkgc2NhbGUoLTEgMSkiLz4KPHVzZSBocmVmPSIjbGYiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDUwIDIxKSBzY2FsZSgxLjE4KSIvPgo8cGF0aCBkPSJNNDYgNTdDNTAgODMgMzkgODEgMjEgODZDMzQgODYgMzkgODQgNDIgODRMMzUgOTJMNDkgODRMNTAgOTVMNTIgODVMNjcgOTJMNTkgODRMODAgODZDNTggODAgNTEgODIgNTQgNTdaIi8+Cjwvc3ZnPgo=">© Студия ЮЧ<br>2026</div></div>','Настройки');
 }
 function yearInfo(){
  showPanel('explainer',hdr('Машина времени')+'<div class="pBody"><p>На схеме остаются все, кто жил хотя бы часть выбранного года. Указан возраст на 31 декабря, а в год смерти — на день смерти. Для текущего года возраст рассчитан на сегодня.</p><p>Знак ≈ означает, что известен только год рождения или смерти. При неизвестном годе рождения профиль не попадает в этот режим. Если смерть отмечена без года, учитываем только год рождения. При отсутствии сведений о смерти показ ограничен 120 годами от рождения.</p><p>Связи показывают родство по семейным записям. Если год брака неизвестен, линия между родителями появляется с рождением первого ребёнка в этой ветви.</p><p>Нажмите на год, чтобы выбрать его из списка. Кнопка воспроизведения запускает ход времени.</p></div>','Машина времени');
@@ -1815,17 +1950,17 @@ function displayName(p){return (p.first.length>p.given.length&&!p.unnamed?esc(p.
 function searchBox(q,method){
  return '<label class="searchBox">'+ico('search',19)+'<input type="search" autocomplete="off" id="'+(method==='findResults'?'lookup':'booklookup')+'" placeholder="Имя, фамилия или год" value="'+esc(q)+'" oninput="'+method+'()" aria-label="Поиск по имени, фамилии или году"></label>';
 }
-function finder(pick=false,q=''){
- showPanel(pick?'pick':'finder',hdr(pick?'Выберите себя':'Поиск по семье',pick?'settings()':'')+'<div class="findBox">'+searchBox(q,'findResults')+(pick?'<button class="guestLink" onclick="setMe(0)">Открыть всю семью без выбора</button>':'')+'<div id="hits"></div></div>','Поиск');
- findResults();if(!pick)$('#lookup').focus();
+function finder(q=''){
+ showPanel('finder',hdr('Поиск')+'<div class="findBox">'+searchBox(q,'findResults')+'<div id="hits"></div></div>','Поиск');
+ findResults();$('#lookup').focus();
 }
 function findResults(limit=55){
- let entries=queryPeople($('#lookup').value);
- $('#hits').innerHTML=entries.slice(0,limit).map(p=>relationRow(p,displayName(p),modalKind==='pick'?'setMe':'profile')).join('')||'<p class="nothing">Никого не нашли. Попробуйте часть фамилии.</p>';
+ const entries=queryPeople($('#lookup').value);
+ $('#hits').innerHTML=entries.slice(0,limit).map(p=>'<div class="findResult">'+relationRow(p,displayName(p))+starButton(p)+'</div>').join('')||'<p class="nothing">Никого не нашли. Попробуйте часть фамилии.</p>';
  if(entries.length>limit)$('#hits').insertAdjacentHTML('beforeend',moreBtn('findResults',limit,entries.length));
 }
 function renderPeople(){
- content.innerHTML='<div class="directory"><div class="directoryHead"><h1>Родные <sup id="size"></sup></h1>'+searchBox(listQuery,'peopleResults')+'</div><div id="filters"></div><div id="entries"></div></div>';
+ content.innerHTML='<div class="directory"><div class="directoryHead"><h1>Персоны <sup id="size"></sup></h1>'+searchBox(listQuery,'peopleResults')+'</div><div id="filters"></div><div id="entries"></div></div>';
  peopleResults();
 }
 function peopleResults(limit=60){
@@ -1834,7 +1969,7 @@ function peopleResults(limit=60){
  const entries=queryPeople(listQuery,listFilter);
  $('#size').textContent=entries.length;
  $('#filters').innerHTML=['Все','С фото','Живущие','Ушедшие'].map(k=>'<button onclick="listFilter=this.textContent;peopleResults()" aria-pressed="'+(k===listFilter)+'">'+k+'</button>').join('');
- $('#entries').innerHTML=entries.slice(0,limit).map(p=>'<button class="entry" onclick="profile('+p.id+')">'+avatar(p,50)+'<span><b>'+full(p)+'</b><small>'+displayName(p)+'</small><em>'+describe(selfId,p.id)+'</em></span>'+ico('chev',16)+'</button>').join('')||'<p class="nothing">Совпадений нет. Попробуйте изменить запрос.</p>';
+ $('#entries').innerHTML=entries.slice(0,limit).map(p=>'<div class="entry withStar"><button class="personOpen" onclick="profile('+p.id+')">'+avatar(p,50)+'<span><b>'+full(p)+'</b><small>'+displayName(p)+'</small></span></button>'+starButton(p)+'</div>').join('')||'<p class="nothing">Совпадений нет. Попробуйте изменить запрос.</p>';
  if(entries.length>limit)$('#entries').insertAdjacentHTML('beforeend',moreBtn('peopleResults',limit,entries.length));
 }
 ;
@@ -2209,6 +2344,74 @@ function treeSpread(row,gap){
   const u=row[pos++];u.x=u.base+block.sum/block.n;
  }
 }
+// Date strings are shared by the diagram, the time-machine list and the JPG.
+function treeDatePart(d){
+ if(!d)return '?';
+ if(d.sourceYear&&!d.y)return 'см. профиль';
+ if(!d.y&&!(viewPrefs.fullDates&&d.m&&d.d))return '?';
+ const pad=n=>String(n).padStart(2,'0');
+ const y=d.y?String(d.y):'????';
+ const date=viewPrefs.fullDates&&d.m?(d.d?pad(d.d)+'.':'')+pad(d.m)+'.'+y:y;
+ return (d.approx?'≈':'')+date;
+}
+function treeDates(p){
+ const a=treeDatePart(p.born),b=treeDatePart(p.died);
+ if(a==='см. профиль'&&b==='?'||b==='см. профиль'&&a==='?')return 'Даты в профиле';
+ if(a==='?'&&b==='?')return 'Нет дат';
+ if(!p.died)return 'род. '+a;
+ if(b==='см. профиль'||a==='см. профиль')return 'Даты в профиле';
+ return a+' – '+b;
+}
+function treeLife(p){
+ if(timeYear!==null)return [atYear(p,timeYear)];
+ const d=treeDates(p);
+ if(!viewPrefs.fullDates||d.length<=14||!d.includes(' – '))return [d];
+ const [a,b]=d.split(' – ');
+ return [a+' –',b];
+}
+// The subject is always the current tree. Graph rebuilds replace upMap's lists.
+let treeKinMemo=null;
+function treeKin(id){
+ if(!viewPrefs.kin||!root||id===root||!person(id))return '';
+ const anchor=upMap.get(root);
+ if(treeKinMemo?.subject!==root||treeKinMemo.parents!==anchor||treeKinMemo.year!==timeYear){
+  const names=new Map(),distance=new Map([[root,0]]);
+  const who=(i,m,f,u)=>person(i).sex==='M'?m:person(i).sex==='F'?f:u;
+  const direct=(i,n,up)=>{
+   if(n===1)return up?who(i,'Отец','Мать','Родитель'):who(i,'Сын','Дочь','Ребёнок');
+   if(n>=6||person(i).sex==='U')return (up?'Предок':'Потомок')+' · '+n+'-е колено';
+   const stem=up?who(i,'дедушка','бабушка'):who(i,'внук','внучка');
+   const word='пра'.repeat(n-2)+stem;
+   return word[0].toUpperCase()+word.slice(1);
+  };
+  for(const up of [true,false]){
+   const queue=[root],step=up?fatherMother:children;
+   for(const i of queue)for(const j of step(i)){
+    if(distance.has(j)||!person(j))continue;
+    const n=distance.get(i)+1;distance.set(j,n);queue.push(j);
+    names.set(j,direct(j,n,up));
+   }
+  }
+  for(const [i,n] of distance)for(const fam of unions(i)){
+   const j=fam.pair.find(k=>k!==i);
+   if(!j||distance.has(j)||names.has(j)||!person(j))continue;
+   const ended=fam.end&&(!timeYear||!fam.end.y||timeYear>=fam.end.y);
+   let text;
+   if(fam.coParents){
+    text=n?who(j,'Отец','Мать','Родитель')+' '+(n===1?'внуков':n===2?'правнуков':'потомков'):who(j,'Отец','Мать','Родитель')+' общих детей';
+   }else if(!n){
+    text=ended?who(j,'Бывший супруг','Бывшая супруга','Бывш. супруг(а)'):who(j,'Супруг','Супруга','Супруг(а)');
+   }else{
+    const relative=n===1?who(i,'сына','дочери','ребёнка'):n===2?who(i,'внука','внучки','внуков'):n===3?who(i,'правнука','правнучки','правнуков'):'потомка';
+    text=(ended?'Бывш. ':'')+who(j,ended?'муж':'Муж',ended?'жена':'Жена',ended?'супр.':'Супр.')+' '+relative;
+   }
+   names.set(j,text);
+  }
+  treeKinMemo={subject:root,parents:anchor,year:timeYear,names};
+ }
+ return treeKinMemo.names.get(id)||'';
+}
+
 function arrange(){
  const {complete,more}=branchData(root),ids=currentSet(complete),narrow=isPhone();
  const {layers,connections}=treeLayers(complete);
@@ -2216,8 +2419,11 @@ function arrange(){
  const canFold=narrow&&timeYear===null&&layers.length>=5&&top.length>=3&&top.every(g=>!g.members.includes(root)&&g.offspring.length>0);
  const fold=canFold&&!compactOpen;
  const canPair=narrow&&!fold&&top.reduce((t,g)=>t+g.members.length,0)>4;
- const dense=innerHeight<770&&!narrow,h=narrow?(fold&&innerHeight>730?151:137):dense?83:94;
- const crown=narrow?36:22,dy=narrow?(fold&&innerHeight>730?248:215):dense?127:149;
+ const dense=innerHeight<770&&!narrow;
+ const secondDate=viewPrefs.fullDates&&timeYear===null&&[...ids].some(id=>treeLife(person(id)).length>1);
+ const cardExtra=(viewPrefs.kin?(narrow?26:18):0)+(secondDate?(narrow?23:16):0);
+ const h=(narrow?(fold&&innerHeight>730?157:146):dense?96:99)+cardExtra;
+ const crown=narrow?36:22,dy=(narrow?(fold&&innerHeight>730?254:224):dense?140:154)+cardExtra;
  const positions={},hidden={},paired=canPair;
  // Keep a separate space above cards for the up arrows, including when two
  // lines are open at different depths. Each arrow points to its own card.
@@ -2235,7 +2441,7 @@ function arrange(){
   for(const g of groups){
    const current=g.members.filter(i=>ids.has(i));g.current=current;
    g.stack=canPair&&idx===0&&g.members.length===2&&current.length===2&&!current.includes(root)&&!current.some(i=>arrowParents(i));
-   const width=narrow?(g.stack?172:count>=5?140:count===4?172:190):158;
+   const width=narrow?(g.stack?172:count>=5?152:count===4?172:190):158;
    g.card=width;
    const incoming=current.map(id=>{
     const edge=g.parents.find(l=>l.child===id)?.edge;
@@ -2263,11 +2469,11 @@ function arrange(){
   treeSpread(groups,groupGap);
   for(const g of groups)g.current.forEach((id,j)=>{
    const stack=g.stack;
-   positions[id]={id,x:g.x+(j-(g.current.length-1)/2)*g.spacing,y:y+(stack?(j?44:-52):0),
-    w:g.card,h:stack?94:h,lev:idx,stack,first:j===0,extra:g.extra||0,hidden:hidden[id]?.length||0,
+   positions[id]={id,x:g.x+(j-(g.current.length-1)/2)*g.spacing,y:y+(stack?(j?44+cardExtra/2:-52-cardExtra/2):0),
+    w:g.card,h:stack?94+cardExtra:h,lev:idx,stack,first:j===0,extra:g.extra||0,hidden:hidden[id]?.length||0,
     parents:arrowParents(id),upSpace:arrowParents(id)?arrowSpace:0};
   });
-  y+=dy+tracks*(narrow?17:13)+(groups.some(g=>g.stack)?20:0);
+  y+=dy+tracks*(narrow?17:13)+(groups.some(g=>g.stack)?20+cardExtra:0);
  }
  const routes=treeRoutes(positions,connections,narrow,crown);
  const all=Object.values(positions),pad=narrow?14:30;
@@ -2358,8 +2564,11 @@ function connectors(){
 }
 function nodeCard(q){
  const p=person(q.id),c=scene.narrow,cap=c?(scene.fold&&innerHeight>730?75:69):46;
- const d=esc(timeYear===null?yearText(p):atYear(p,timeYear));
- const life=c&&!p.born.y&&!p.born.sourceYear&&!p.died?.y?'Нет дат':d;
+ const facts=treeLife(p),d=esc(timeYear===null?treeDates(p):facts[0]);
+ const lines=facts.map(s=>esc(s)).join('<br>');
+ const life='<span class="life'+(facts.length>1||facts[0].length>11?' longLife':'')+'">'+(facts.length>1?'<span class="datePair">'+lines+'</span>':lines)+'</span>';
+ const kin=treeKin(p.id),kinSize=Math.min(c?17:12,(q.w-13)/Math.max(1,kin.length)*1.61);
+ const relation=kin?'<span class="treeKin" style="font-size:'+kinSize.toFixed(1)+'px">'+esc(kin)+'</span>':'';
  const on=root===p.id;
  function namePart(value,k,sz){
   const text=value||'',fit=(q.w-10)/Math.max(1,text.length)*(k==='given'?1.53:1.69);
@@ -2367,8 +2576,8 @@ function nodeCard(q){
   return '<span class="'+k+'"'+style+'>'+esc(text)+'</span>';
  }
  const classes=(q.stack?'stackNode '+(q.first?'upper':'lower')+' ':'')+(on?'focusNode ':'')+(p.sex==='F'?'F':'M')+(timeYear!==null?' timed':'');
- const label=full(p)+(d?', '+d:'');
- return '<button class="node '+classes+'" style="left:'+q.x+'px;top:'+q.y+'px;width:'+q.w+'px;height:'+q.h+'px" data-person="'+p.id+'" title="'+label+'" aria-label="'+label+'">'+(q.stack?'':avatar(p,cap))+namePart(p.given,'given',q.stack?23:c?26:17.5)+namePart(p.surname,'surname',q.stack?21:c?23:16)+'<span class="life">'+life+'</span></button>'+
+ const label=full(p)+(kin?', '+esc(kin):'')+(d?', '+d:'');
+ return '<button class="node '+classes+'" style="left:'+q.x+'px;top:'+q.y+'px;width:'+q.w+'px;height:'+q.h+'px" data-person="'+p.id+'" title="'+label+'" aria-label="'+label+'">'+(q.stack?'':avatar(p,cap))+namePart(p.given,'given',q.stack?23:c?26:17.5)+namePart(p.surname,'surname',q.stack?21:c?23:16)+life+relation+'</button>'+
  (q.parents?parentArrow(q,p):'');
 }
 function parentArrow(q,p){
@@ -2382,7 +2591,7 @@ function drawNodes(){
  if(!scene.ids.size){plane.innerHTML='';return}
  if(asList&&timeYear!==null){
   const ids=[...scene.ids].map(person).sort((a,b)=>a.born.y-b.born.y);
-  plane.innerHTML='<div class="yearGrid">'+ids.map(p=>'<button class="yearItem" data-person="'+p.id+'">'+avatar(p,42)+'<span style="min-width:0;overflow-wrap:anywhere"><b>'+full(p)+'</b><small>'+esc(yearText(p))+'</small></span><strong>'+esc(atYear(p,timeYear))+'</strong></button>').join('')+'</div>'; return;
+  plane.innerHTML='<div class="yearGrid">'+ids.map(p=>'<button class="yearItem" data-person="'+p.id+'">'+avatar(p,42)+'<span style="min-width:0;overflow-wrap:anywhere"><b>'+full(p)+'</b><small>'+esc(treeDates(p))+'</small>'+(treeKin(p.id)?'<small class="treeKin">'+esc(treeKin(p.id))+'</small>':'')+'</span><strong>'+esc(atYear(p,timeYear))+'</strong></button>').join('')+'</div>'; return;
  }
  plane.innerHTML=connectors()+Object.values(scene.positions).map(nodeCard).join('');
 }
@@ -2510,10 +2719,10 @@ function renderTree(restore=false,focus=0,opened=null){
  const title=tm?'Машина времени':full(person(root));
  content.innerHTML='<div class="oak oak1"></div><div class="oak oak2"></div><div class="treeShell '+(tm?'history':'')+'">'+
  '<div class="treeHead"><div class="caption">'+(back?iconsize('back',backLabel,'previousTree()'):'')+'<div><h1 title="'+title+'" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden">'+title+'</h1><div class="subtitle" id="countLine"></div></div></div>'+
- '<div class="treeActions">'+(tm?'<button class="textBtn quitTime" onclick="toggleTime()">'+ico('close',17)+' Закрыть</button>':(root?'<button class="textBtn" onclick="allTree()">'+ico('tree',17)+' Выбрать</button>':'')+'<button class="primary timeOpen" onclick="toggleTime()" aria-label="Машина времени">'+ico('clock',21)+'<span>Машина времени</span></button>')+'</div></div>'+
+ '<div class="treeActions"><button type="button" class="textBtn" id="treeJpg" title="Скачать древо в JPG" aria-label="Скачать древо в JPG" onclick="saveTreeJpg()">'+ico('download',19)+'<span>Скачать JPG</span></button>'+(tm?'<button class="textBtn quitTime" onclick="toggleTime()">'+ico('close',17)+' Закрыть</button>':(root?'<button class="textBtn chooseRoot" onclick="allTree()" title="Выбрать персону" aria-label="Выбрать персону">'+ico('tree',17)+'<span>Выбрать</span></button>':'')+'<button class="primary timeOpen" onclick="toggleTime()" aria-label="Машина времени">'+ico('clock',21)+'<span>Машина времени</span></button>')+'</div></div>'+
  '<div id="stage" tabindex="0" aria-label="Схема семьи"><div id="plane"></div><div id="yearEmpty" hidden>'+(treeMinYear?'<p>В этой ветви нет известных записей для выбранного года.</p><button class="textBtn" onclick="nearestYear()">К ближайшему году</button>':'<p>В этой ветви пока нет ни одного известного года рождения.</p><button class="textBtn" onclick="toggleTime()">Вернуться к древу</button>')+'</div></div>'+
  (tm?timeBar():'<div class="canvasBar"><div class="controls">'+iconsize('minus','Уменьшить','zoom(.82)')+'<button id="ztext" onclick="fitView()" aria-label="Вписать в экран"></button>'+iconsize('plus','Увеличить','zoom(1.22)')+'<span></span>'+iconsize('fit','Показать всю схему','fullView()')+'<button id="treeLocate" class="ib" aria-label="Перейти к выбранному человеку" title="Перейти к выбранному человеку" onclick="fitView(root)" hidden>'+ico('home',19)+'</button></div>'+
- '<div class="hint">'+(scene.canFold?'<button onclick="resetZoom()">'+(scene.fold?'Все поколения':'Свернуть ряд')+'</button>':'')+'</div><button class="textBtn return" onclick="centerSelf()">'+ico('branch',19)+' Моё древо</button></div>')+'</div>';
+ '<div class="hint">'+(scene.canFold?'<button onclick="resetZoom()">'+(scene.fold?'Все поколения':'Свернуть ряд')+'</button>':'')+'</div><button class="textBtn return" onclick="go(&quot;favorites&quot;)">'+ico('star',18)+' Фавориты</button></div>')+'</div>';
  setupGestures(); syncScene();fitView(focus,true);
  if(restore&&memory&&memory.root===root&&memory.vp[0]===innerWidth&&memory.vp[1]===innerHeight){
   trans={...memory.t};applyT();
@@ -2527,6 +2736,7 @@ function renderTree(restore=false,focus=0,opened=null){
  }
 }
 function syncScene(){
+ if($('#treeJpg'))$('#treeJpg').disabled=!scene.ids.size;
  const tm=timeYear!==null;
  $('#countLine').innerHTML=tm?(root?'<span class="timeFamily" title="'+full(person(root))+'">'+full(person(root))+'</span><i></i>':'')+humans(scene.ids.size)+' в '+timeYear+' году':humans(scene.ids.size)+'<i></i>'+scene.genCount+' '+plural(scene.genCount,'поколение','поколения','поколений');
  $('#stage').className=(scene.narrow?'narrow ':'')+(tm&&asList?'listing':'');
@@ -2591,10 +2801,6 @@ function focusTree(id){
 }
 function allTree(){
  closePanel();stopPlay();resetAncestorPath();historyTree=[];actorYear=null;root=0;timeYear=null;asList=false;compactOpen=innerHeight>=780;memory=null;go('tree',false);
-}
-function centerSelf(){
- if(!selfId||!person(selfId))return finder(true);
- focusTree(selfId);
 }
 function ancestors(id){
  const from=scene?.positions[id];
@@ -2970,8 +3176,8 @@ function familyStart(){
  '<div class="oak oak1"></div><div class="oak oak2"></div>'+
  '<div class="statsLine">'+humans(total)+'<b></b>'+photos+' '+plural(photos,'фотография','фотографии','фотографий')+'</div>'+
  '<h1>Чьё древо открыть?</h1><div class="startControls">'+searchBox(startText,'startResults')+
- '<button class="primary" onclick="centerSelf()">'+ico('branch')+(selfId?'Моё древо':'Выбрать себя')+'</button></div></section>'+
- '<div class="startLabel"><h2 id="foundTag"></h2><button onclick="go(\'people\')">Все родные '+ico('chev',15)+'</button></div><div id="entries"></div></div>';
+ '<button class="primary" onclick="go(&quot;favorites&quot;)">'+ico('star',19)+' Фавориты</button></div></section>'+
+ '<div class="startLabel"><h2 id="foundTag"></h2><button onclick="go(\'people\')">Все персоны '+ico('chev',15)+'</button></div><div id="entries"></div></div>';
  startResults();
 }
 function startResults(limit=24){
@@ -2988,7 +3194,7 @@ function startResults(limit=24){
   hits=lead.concat(more);
  }
  $('#foundTag').textContent=startText.trim()?'Найдено · '+hits.length:'Семейные портреты';
- $('#entries').innerHTML=hits.slice(0,limit).map(p=>'<div class="familyCard"><button class="openTree" onclick="focusTree('+p.id+')">'+avatar(p,62)+'<span><b>'+full(p)+'</b><small>'+(startText.trim()?displayName(p):yearText(p))+'</small></span></button><button class="openProfile" title="Открыть профиль" aria-label="Профиль · '+full(p)+'" onclick="profile('+p.id+')">'+ico('chev',19)+'</button></div>').join('')||'<p class="nothing">'+(startText.trim()?'Совпадений нет. Попробуйте часть фамилии.':'Найдите человека через поиск.')+'</p>';
+ $('#entries').innerHTML=hits.slice(0,limit).map(p=>personTile(p,startText.trim()?displayName(p):yearText(p))).join('')||'<p class="nothing">'+(startText.trim()?'Совпадений нет. Попробуйте часть фамилии.':'Найдите человека через поиск.')+'</p>';
  if(hits.length>limit)$('#entries').insertAdjacentHTML('beforeend',moreBtn('startResults',limit,hits.length,24));
 }
 ;
@@ -3130,6 +3336,7 @@ function refreshEdited(id){
   }
  }else if(tab==='tree')startResults(Math.max(24,$$('.familyCard').length));
  else if(tab==='people')peopleResults(Math.max(60,$$('.entry').length));
+ else if(tab==='favorites')renderFavorites();
  else if(tab==='calendar')renderCalendar(true);
  else if(tab==='album')renderAlbum();
  content.scrollTop=scroll;
@@ -3183,7 +3390,6 @@ function editProfile(id){
    (links?'<small>'+links+'</small>':'')+'</div></div>'+
    '<h3 id="removalTitle">Удалить персону?</h3><div id="removalDetails">'+
    '<p>Карточка и все её родственные связи исчезнут из древа. Остальные люди останутся. Фотографии сохранятся в альбоме без отметок этого человека.</p>'+
-   (selfId===id?'<p>Это ваш профиль. После удаления можно будет выбрать другой.</p>':'')+
    (dirty?'<p>Несохранённые изменения в этой карточке пропадут.</p>':'')+
    '<p class="removeNotice">'+(dbConn?'Удаление сохранится в этом браузере.':'Удаление будет действовать до закрытия страницы.')+
    ' Для всей семьи удаление вступит в силу после публикации обновления администратором.</p></div>'+
@@ -3640,16 +3846,14 @@ async function checkShared(){
  try{
   const d=await receiveRelease(model());
   if(!sessionKey)return;
-  if(before!==sharedState){updatePeople(d.people,d.fams);forgetRemovedSelf();initAlbum(d.pics);allTree()}
+  if(before!==sharedState){updatePeople(d.people,d.fams);initAlbum(d.pics);allTree()}
   refreshIssueBadge();
-  if(invitations.pending()&&await invitations.accept()){
-   checkingFamily=false;panel.inert=false;go('tree',false);
-  }else{openManage();invitations.warn()}
+  openManage();
  }finally{panel.inert=false;checkingFamily=false}
 }
 function communityBlock(){
  const state=sharedState,n=localIssues(state,model()).length;
- return '<section class="edBlock"><div class="edKicker">Древо 0.7.1</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
+ return '<section class="edBlock"><div class="edKicker">Древо 0.8</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
  (publication.online()?esc(releaseStatus||'При каждом входе проверяем обновления.'):'В отдельном HTML-файле нет автоматических обновлений. Для общей версии откройте сайт семьи.')+'</p>'+
  (n?'<button class="assign edAlert" onclick="viewIssues()">Сравнить расхождения · '+n+'</button>':'')+
  (publication.online()?'<button class="assign" id="checkShared" onclick="checkShared()">Проверить обновления</button>':'')+
@@ -3683,206 +3887,6 @@ async function offerEdition(){
 }
 ;
 // Invitations use the published person's permanent ID. The private key never leaves the admin screen.
-const invitations=(()=>{
- const siteSetting=localTag+'-invite-site';
- const spec={name:'ECDSA',hash:'SHA-256'};
- const message=id=>encoder.encode(JSON.stringify(['drevo-personal-invite-v1',sealedBase.salt,id]));
- const encodeSig=bytes=>b64(bytes).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
- let verificationKey,notice='',deferred=false;
- const eligible=id=>Number.isSafeInteger(id)&&id>0&&sharedState?.base.people.some(p=>p.id===id);
- const privateHost=h=>/(^|\.)(?:chatgpt\.site|chatgpt\.com|github\.com|githubusercontent\.com|localhost)$/i.test(h)||/^(?:127\.|0\.0\.0\.0$|\[::1\]$)/.test(h);
- function address(raw){
-  let u;
-  try{u=new URL(String(raw).trim())}catch{return ''}
-  if(u.protocol!=='https:'||u.username||u.password||privateHost(u.hostname))return '';
-  u.search='';u.hash='';
-  u.pathname=u.pathname.replace(/\/index\.html$/i,'/');
-  if(/\.html?$/i.test(u.pathname))return '';
-  if(!u.pathname.endsWith('/'))u.pathname+='/';
-  return u.href;
- }
- function defaultSite(){
-  if(!publication.online())return '';
-  return address(location.href);
- }
- async function make(signer,id,baseURL){
-  if(!eligible(id)||!person(id))throw Error('Сначала опубликуйте этот профиль и проверьте обновления.');
-  const url=address(baseURL);
-  if(!url)throw Error('Укажите HTTPS-адрес «Древа» на GitHub Pages.');
-  if(signer?.type!=='private'||!signer.usages?.includes('sign'))throw Error('Войдите как администратор.');
-  return url+String(id);
- }
- // Short links select a published starting profile. Authentication always uses
- // the family key. Continue to verify signed invitations issued in 0.6/0.7.
- async function read(hash){
-  const pointer=/^#i=([1-9][0-9]{0,15})$/.exec(hash);
-  if(pointer)return Number.isSafeInteger(+pointer[1])?+pointer[1]:0;
-  const m=/^#me=([1-9]\d{0,15})&sig=([a-zA-Z0-9_-]{86})$/.exec(hash);
-  if(!m||!Number.isSafeInteger(+m[1]))return 0;
-  try{
-   const sig=buf(m[2].replaceAll('-','+').replaceAll('_','/')+'==');
-   if(encodeSig(sig)!==m[2])return 0;
-   verificationKey=verificationKey||await crypto.subtle.importKey('spki',buf(publisher.spki),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
-   return (await crypto.subtle.verify(spec,verificationKey,sig,message(+m[1])))?+m[1]:0;
-  }catch{return 0}
- }
- function clearFragment(){
-  try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
- }
- // iOS copies cookies into a newly installed web app, not the browser's
- // IndexedDB or localStorage. Transfer just the profile pointer or legacy signed invitation.
- const installed=()=>navigator.standalone===true||!!window.matchMedia?.('(display-mode: standalone)').matches;
- const mobileSafari=()=>navigator.standalone===false||/iPad|iPhone|iPod/.test(navigator.userAgent||'')||
-   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- const project=location.pathname.replace(/index\.html$/i,'');
- const cookieName='__Secure-drevo-invite-'+encodeSig(buf(sealedBase.salt))+'-'+encodeSig(encoder.encode(project));
- const cookieScope='; Path='+project.replace(/;/g,'%3B')+'; SameSite=Lax; Secure';
- let generation=0;
- function handoff(){
-  try{
-   if(location.protocol!=='https:'||!installed())return '';
-   const pair=document.cookie.split(/;\s*/).find(x=>x.startsWith(cookieName+'='));
-   if(!pair)return '';
-   const value=pair.slice(cookieName.length+1);
-   if(!/^(?:[A-Za-z0-9_-]{6,26}|[A-Za-z0-9_-]{120,160})$/.test(value)){discard();return ''}
-   const token=decoder.decode(buf(value.replaceAll('-','+').replaceAll('_','/')+'='.repeat((4-value.length%4)%4)));
-   if(encodeSig(encoder.encode(token))!==value){discard();return ''}
-   return token;
-  }catch{return ''}
- }
- function discard(){
-  generation++;
-  try{if(location.protocol==='https:'&&document.cookie.split(/;\s*/).some(x=>x.startsWith(cookieName+'=')))
-    document.cookie=cookieName+'=; Max-Age=0'+cookieScope;
-  }catch{}
- }
- function sendToHome(hash){
-  try{
-   if(location.protocol!=='https:'||installed()||!mobileSafari()||!publication.online())return;
-   document.cookie=cookieName+'='+encodeSig(encoder.encode(hash))+'; Max-Age=604800'+cookieScope;
-  }catch{}
- }
- function direct(){return /^#(?:me|i)=/.test(location.hash||'')}
- // Cover the case where the recipient adds the locked page to the Home Screen.
- // Validate syntax or verify the legacy signature. Resolve the profile only after login.
- async function prepare(){
-  if(!direct()||installed()||!mobileSafari()||sessionKey)return;
-  const hash=location.hash,seq=++generation;
-  const id=await read(hash);
-  if(!id||seq!==generation||sessionKey||hash!==location.hash)return;
-  try{
-   const chosen=Number(localStorage.getItem(localTag+'-me'));
-   if(!chosen||chosen===id)sendToHome(hash);
-  }catch{}
- }
- function pending(){return direct()||(!selfId&&!!handoff())}
- async function accept(){
-  if(!sessionKey)return false;
-  const explicit=direct(),fragment=location.hash,fromHome=installed()&&handoff();
-  if(!explicit&&selfId){if(fromHome)discard();return false}
-  const hash=explicit?fragment:fromHome;
-  if(!hash)return false;
-  const key=sessionKey,seq=++generation,id=await read(hash);
-  if(key!==sessionKey||fragment!==location.hash||seq!==generation)return false;
-  if(!id){
-   if(fromHome)discard();
-   if(explicit)clearFragment();
-   notice=explicit?'Ссылка повреждена. Попросите прислать её заново.':'Выберите свой профиль в «Древе».';
-   return false;
-  }
-  const target=gRedirect(id);
-  if(!target||(hash.startsWith('#i=')&&!eligible(target))){notice='Профиль пока недоступен. Проверьте обновления в «Семейном архиве».';return false}
-  let remembered=!!selfId;
-  if(!selfId){
-   selfId=target;
-   try{localStorage.setItem(localTag+'-me',String(target));remembered=localStorage.getItem(localTag+'-me')===String(target)}catch{}
-  }
-  if(explicit&&selfId===target)sendToHome(hash);
-  if(fromHome&&remembered)discard();
-  root=target;
-  resetAncestorPath();historyTree=[];memory=null;actorYear=null;timeYear=null;asList=false;compactOpen=innerHeight>=780;
-  notice='';if(explicit)clearFragment();return true;
- }
- function warn(){if(notice){toast(notice);notice=''}}
- async function follow(){
-  if(!sessionKey||!pending()||$('#cover').hidden===false)return;
-  if(writePending||checkingFamily||!shade.hidden||document.querySelector('.albModal[open]')){
-   deferred=true;toast('Древо по ссылке откроется после закрытия окна.');return;
-  }
-  deferred=false;
-  if(await accept())go('tree',false);else warn();
- }
- function resume(){
-  if(deferred&&shade.hidden){deferred=false;setTimeout(follow,0)}
- }
- function open(signer,back){
-  const automatic=defaultSite();
-  let configured=automatic;
-  if(!configured)try{configured=address(localStorage.getItem(siteSetting)||'')}catch{}
-  const linkIcon='<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 15l6-6M7 11l-2 2a4.25 4.25 0 0 0 6 6l3-3M17 13l2-2a4.25 4.25 0 0 0-6-6l-3 3"/></svg>';
-  const content='<div class="pBody invBody">'+
-   (!automatic?'<div class="invConfig"><label for="invSite">Адрес семейного сайта</label><input id="invSite" class="invField" type="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…github.io/…/" value="'+esc(configured)+'"><p>Вставьте адрес «Древа» на GitHub Pages. Он сохранится в этом браузере.</p></div>':'')+
-   '<div class="invIntro"><span>'+linkIcon+'</span><div><h3>Кому отправить?</h3><p>После входа сразу откроется древо выбранного человека.</p></div></div>'+
-   '<label class="searchBox">'+ico('search',19)+'<input type="search" autocomplete="off" id="invQuery" placeholder="Имя, фамилия или год" aria-label="Поиск получателя"></label>'+
-   '<div id="invCard" hidden></div><div id="invHits"></div><p class="invHint">Семейный пароль остаётся прежним. Передайте его отдельно.</p></div>';
-  showPanel('settings',hdr('Приглашение','openManage()')+content,'Приглашение');
-  panel.querySelector('.modalHead button').onclick=back;
-  const query=$('#invQuery'),card=$('#invCard'),hits=$('#invHits'),urlInput=$('#invSite');
-  let stamp=0,selected=0;
-  const known=new Set(sharedState.base.people.map(p=>p.id));
-  function list(limit=12){
-   stamp++;selected=0;card.hidden=true;card.replaceChildren();hits.hidden=false;
-   const rows=queryPeople(query.value);
-   hits.innerHTML=rows.length?'<div class="family">'+rows.slice(0,limit).map(p=>'<button type="button" class="familyRow" data-invite="'+p.id+'">'+avatar(p,42)+'<span><b>'+full(p)+'</b><small>'+displayName(p)+'</small>'+(!known.has(p.id)?'<small>Пока только у вас</small>':'')+'</span>'+ico('chev',16)+'</button>').join('')+'</div>':'<p class="nothing">Никого не нашли. Попробуйте часть фамилии.</p>';
-   if(rows.length>limit){
-    const more=document.createElement('button');more.className='assign';more.type='button';
-    more.textContent='Показать ещё';more.onclick=()=>list(limit+30);hits.append(more);
-   }
-  }
-  function change(){list();query.focus();query.select()}
-  async function pick(id){
-   const current=++stamp,p=person(id);if(!p)return;
-   selected=id;hits.hidden=true;card.hidden=false;
-   card.innerHTML='<div class="invPerson">'+avatar(p,57)+'<div><b>'+full(p)+'</b><small>'+displayName(p)+'</small></div><button id="invChange" title="Выбрать другого" aria-label="Выбрать другого" class="ib">'+ico('close',17)+'</button></div><div id="invOutput" role="status"></div>';
-   $('#invChange').onclick=change;
-   const out=$('#invOutput'),base=automatic||address(urlInput?.value||'');
-   if(!known.has(id)){out.textContent='Профиль пока есть только у вас. Опубликуйте обновление и нажмите «Проверить обновления» на сайте семьи.';return}
-   if(!base){out.textContent='Укажите адрес семейного сайта на GitHub Pages в поле выше.';return}
-   try{
-    const url=await make(signer,id,base);
-    if(stamp!==current||!out.isConnected||!sessionKey)return;
-    if(!automatic)try{localStorage.setItem(siteSetting,base)}catch{}
-    out.innerHTML='<label for="invLink">Короткая ссылка</label><textarea id="invLink" class="invField" rows="2" readonly spellcheck="false" dir="ltr"></textarea><button class="primary switchMe" id="invCopy">'+linkIcon+' Скопировать ссылку</button>'+
-     (typeof navigator.share==='function'?'<button class="assign" id="invShare">Поделиться…</button>':'')+
-     '<p id="invFeedback" aria-live="polite"></p>';
-    const link=$('#invLink'),copy=$('#invCopy'),feedback=$('#invFeedback');
-    link.value=url;link.style.height='auto';link.style.height=(link.scrollHeight+2)+'px';link.onclick=()=>link.select();
-    copy.onclick=async()=>{
-     let ok=false;
-     try{await navigator.clipboard.writeText(url);ok=true}catch{
-      if(!link.isConnected)return;
-      link.focus();link.select();link.setSelectionRange(0,url.length);
-      try{ok=document.execCommand('copy')}catch{}
-     }
-     if(ok){copy.innerHTML=ico('check',18)+' Ссылка скопирована';setTimeout(()=>{if(copy.isConnected)copy.innerHTML=linkIcon+' Скопировать ссылку'},2400)}
-     else feedback.textContent='Ссылка выделена. Выберите «Скопировать» в меню устройства.';
-    };
-    const share=$('#invShare');
-    if(share)share.onclick=async()=>{
-     try{await navigator.share({title:'Древо',text:'Ваше семейное древо',url})}
-     catch(e){if(e.name!=='AbortError')feedback.textContent='Скопируйте ссылку и отправьте её в мессенджере.'}
-    };
-   }catch(e){if(stamp===current&&out.isConnected)out.textContent='Не удалось создать приглашение. Откройте раздел администратора заново.'}
-  }
-  query.oninput=()=>list();
-  query.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!hits.hidden)hits.querySelector('[data-invite]')?.click()}};
-  hits.onclick=e=>{const b=e.target.closest('[data-invite]');if(b){query.blur();pick(+b.dataset.invite)}};
-  if(urlInput)urlInput.oninput=()=>{if(selected)pick(selected)};
-  list();
- }
- return {open,accept,read,make,warn,follow,resume,pending,prepare,discard};
-})();
-
 function openAdmin(){
  showPanel('settings',hdr('Администратор','openManage()')+
  '<div class="pBody edPanel"><div class="edMedal">'+ico('branch',29)+'</div><h3>Семейный архив</h3><p>Здесь можно пригласить родственника, импортировать GEDCOM или подготовить ZIP для GitHub. В выпуск попадут и местные правки с этого устройства.</p>'+
@@ -4673,7 +4677,7 @@ function gedReview(signer,plan,name,version,shared){
    const next={...sharedState,conflicts:localIssues(sharedState,out)};
    await persist(out,next);
    if(!sessionKey)return;
-   sharedState=next;updatePeople(out.people,out.fams);selfId=gRedirect(selfId);
+   sharedState=next;updatePeople(out.people,out.fams);
    initAlbum(out.pics);refreshIssueBadge();panel.inert=false;allTree();
    adminDashboard(signer,'Импорт завершён. В древе '+humans(out.people.length)+'. Добавлено карточек — '+add.length+', изменено — '+changed+', объединено — '+merges.length+'. '+(dbConn?'':'Сохраните ZIP до закрытия окна. ')+'Для публикации подготовьте ZIP ниже.');
   }catch(e){error.textContent=e.message||'Сохранить данные не удалось.';error.hidden=false}
@@ -4684,7 +4688,7 @@ function gedReview(signer,plan,name,version,shared){
 function adminDashboard(signer,importInfo=""){
  const book=model(),n=localIssues(sharedState,book).length;
  showPanel('settings',hdr('Администратор','openManage()')+
- '<div class="pBody edPanel"><div class="edKicker">Древо 0.7.1</div><button id="invStart" class="assign inviteStart" type="button">'+ico("users",21)+' Пригласить в древо '+ico("chev",17)+'</button><h3>Новый выпуск</h3>'+
+ '<div class="pBody edPanel"><div class="edKicker">Древо 0.8</div><h3>Новый выпуск</h3>'+
   gedAdminBlock(importInfo)+
  '<p>'+(sharedState.revision?'Изменения с '+editionTime(sharedState.revision):'Изменения с первой версии архива')+'</p>'+editionSummary(book,sharedState.base)+
  '<p>В этом выпуске '+humans(book.people.length)+' и '+book.pics.length+' фото. Все ваши локальные изменения станут видны родным после публикации.</p>'+
@@ -4692,10 +4696,6 @@ function adminDashboard(signer,importInfo=""){
  (!publication.online()?'<p class="edWarning">Это отдельная копия. Перед публикацией убедитесь, что все последние изменения с сайта уже есть здесь.</p>':'')+
  '<p id="makeError" class="relError" role="alert" hidden></p><button class="primary switchMe" id="makeRelease">Подготовить ZIP для GitHub</button><p class="edHint">Приложение зашифрует данные и подпишет выпуск. Вы сами решаете, когда загрузить файлы на GitHub.</p></div>','Администратор');
  setupGedAdmin(signer,book);
- $('#invStart').onclick=()=>{
-  if($('#chooseGed').disabled||$('#makeRelease').disabled)return;
-  invitations.open(signer,()=>adminDashboard(signer,importInfo));
- };
  const button=$('#makeRelease'),error=$('#makeError');
  button.onclick=async()=>{
   if(button.disabled)return;
@@ -4719,11 +4719,11 @@ function adminDashboard(signer,importInfo=""){
    const {entries,header}=await publication.files(book,signer,sessionKey,sharedState.revision);
    if(!button.isConnected||!sessionKey)return;
    const zip=zipRelease(entries);
-   const name='Drevo-data-0.7.1-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
+   const name='Drevo-data-0.8-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
    showPanel('settings',hdr('Администратор','openManage()')+
     '<div class="pBody edPanel"><div class="edMedal">'+ico('check',28)+'</div><h3>Обновление готово</h3><p>'+editionTime(header.revision)+' · '+(zip.size/1048576).toLocaleString('ru-RU',{maximumFractionDigits:2})+' МБ</p>'+
     '<button class="primary switchMe" id="downloadRelease">Скачать ZIP</button><h3>Как опубликовать</h3>'+
-    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.7.1 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
+    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.8 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
     '<p>После публикации откройте сайт и нажмите «Проверить обновления». Родные получат выпуск при следующем входе с интернетом.</p><button class="assign" onclick="openManage()">К семейному архиву</button></div>','Обновление готово');
    $('#downloadRelease').onclick=()=>exportHandle(zip,name);
   }catch(e){error.textContent=e.message||'Не удалось собрать выпуск. Проверьте память устройства.';error.hidden=false}
@@ -4790,7 +4790,6 @@ const deviceEntry=(()=>{
   if(closing)return;
   if(logout&&writePending){toast('Дождитесь сохранения');return}
   closing=true;serial++;
-  if(logout)invitations.discard();
   const mode=logout?'exit':'off';
   announce(mode);
   let erased=true;
@@ -4805,7 +4804,6 @@ const deviceEntry=(()=>{
   if(token.startsWith('on-')){refresh(true);return}
   if(!/^(exit|off)-/.test(token))return;
   serial++;refresh(false);
-  if(token.startsWith('exit-'))invitations.discard();
   if(token.startsWith('exit-')&&(sessionKey||active)){
    closing=true;
    const finish=()=>{if(writePending)setTimeout(finish,80);else clearSession()};
@@ -4869,6 +4867,203 @@ const deviceEntry=(()=>{
  }
  return {controls,init,forget};
 })();
+// JPEG is composed from the displayed layout, before viewport pan/zoom.
+// No remote service, HTML rasterizer or copy of the encrypted archive is needed.
+const treeImage08=(()=>{
+ const ios=()=>navigator.standalone!==undefined||/iPhone|iPad|iPod/.test(navigator.userAgent||'')||
+  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const serif='"Lora",Georgia,serif',sans='"Inter",Arial,sans-serif';
+ let working=false;
+ function capture(){
+  if(!sessionKey||!root||!person(root)||!scene)throw Error('Сначала откройте древо.');
+  const {narrow,positions,routes}=scene,subject=person(root),year=timeYear;
+  const cards=Object.values(positions).map(q=>{
+   const p=person(q.id),photo=q.stack?'':getPortrait(q.id);
+   return {...q,focus:q.id===root,given:p.given||p.first||'',surname:p.surname||'',female:p.sex==='F',
+    life:treeLife(p),kin:treeKin(q.id),photo:/^(?:blob:|data:image\/)/i.test(photo)?photo:'',
+    r:q.stack?0:narrow?34.5:23};
+  });
+  if(!cards.length)throw Error('В выбранном году нет людей для экспорта.');
+  const xs=[],ys=[];
+  for(const q of cards){xs.push(q.x-q.w/2,q.x+q.w/2);ys.push(q.y-q.h/2-q.r,q.y+q.h/2)}
+  const edges=[],dots=[];
+  for(const {e,cp,x,runs} of routes){
+   const [a,b]=cp;
+   let y;
+   if(!b||a.stack){const end=b||a;y=end.y+end.h/2}
+   else{
+    y=a.y+(e.track?a.h/2+e.track*(narrow?17:13):0);
+    edges.push({points:[a.x,a.y,a.x,y,b.x,y,b.x,b.y],dash:e.fam.end&&(!year||year>=e.fam.end.y)});
+    dots.push({x,y,diamond:true});
+   }
+   for(const run of runs){
+    const t=run.y;
+    edges.push({points:[run.x,y,run.x,t]});
+    if(run.right>run.left)edges.push({points:[run.left,t,run.right,t]});
+    for(const child of run.children)edges.push({points:[child.x,t,child.x,child.y-child.h/2]});
+    if(run.children.length>1)dots.push({x:run.x,y:t});
+    y=t;
+   }
+  }
+  for(const {points} of edges)for(let i=0;i<points.length;i+=2){xs.push(points[i]);ys.push(points[i+1])}
+  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+  const w=Math.max(425,right-left+98),h=bottom-top+190;
+  return {w,h,dx:(w-left-right)/2,dy:135-top,narrow,cards,edges,dots,
+   who:[subject.given||subject.first,subject.surname].filter(Boolean).join(' '),
+   note:[year!==null?year+' год':'',humans(cards.length)].filter(Boolean).join('   ·   ')};
+ }
+ function roundRect(c,x,y,w,h,r){
+  c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.arcTo(x+w,y,x+w,y+r,r);
+  c.lineTo(x+w,y+h-r);c.arcTo(x+w,y+h,x+w-r,y+h,r);
+  c.lineTo(x+r,y+h);c.arcTo(x,y+h,x,y+h-r,r);c.lineTo(x,y+r);c.arcTo(x,y,x+r,y,r);c.closePath();
+ }
+ function label(c,s,x,y,max,size,weight,font,color){
+  if(!s)return;
+  c.fillStyle=color;c.font=weight+' '+size+'px '+font;
+  const width=c.measureText(s).width;
+  if(width>max)c.font=weight+' '+(size*Math.max(.71,max/width))+'px '+font;
+  c.fillText(s,x,y,max);
+ }
+ function paper(c,p){
+  const {w,h,who,note}=p,mid=w/2;
+  c.fillStyle='#f8f3e7';c.fillRect(0,0,w,h);
+  c.strokeStyle='#b49a65';c.lineWidth=1.25;roundRect(c,12,12,w-24,h-24,9);c.stroke();
+  c.lineWidth=.65;roundRect(c,17,17,w-34,h-34,6);c.stroke();
+  c.textAlign='center';c.textBaseline='middle';
+  for(const n of [-1,1]){
+   c.beginPath();c.moveTo(mid+n*88,41);c.lineTo(mid+n*126,41);c.stroke();
+   c.save();c.translate(mid+n*130,41);c.rotate(Math.PI/4);c.fillStyle='#b49a65';c.fillRect(-2.3,-2.3,4.6,4.6);c.restore();
+  }
+  label(c,'С Е М Е Й Н О Е   Д Р Е В О',mid,41,166,11,700,sans,'#88632d');
+  label(c,who,mid,69,w-88,26,700,serif,'#204b40');
+  label(c,note,mid,96,w-88,13,400,sans,'#665942');
+  c.translate(p.dx,p.dy);c.strokeStyle='#a68b56';c.lineWidth=p.narrow?2.9:1.85;c.lineCap=c.lineJoin='round';
+  for(const {points,dash} of p.edges){
+   c.setLineDash(dash?[5,5]:[]);
+   c.beginPath();c.moveTo(points[0],points[1]);
+   for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+   c.stroke();
+  }
+  c.setLineDash([]);c.fillStyle='#aa874b';c.strokeStyle='#fbf3df';c.lineWidth=1;
+  for(const d of p.dots){
+   const r=p.narrow?5.8:4;
+   c.save();c.translate(d.x,d.y);
+   if(d.diamond){c.rotate(Math.PI/4);roundRect(c,-r,-r,2*r,2*r,1)}
+   else{c.beginPath();c.arc(0,0,r*.75,0,2*Math.PI)}
+   c.fill();c.stroke();c.restore();
+  }
+ }
+ function portrait(c,q,img){
+  const {r,focus,female}=q;
+  if(!r)return;
+  const circle=(radius,fill)=>{c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.fillStyle=fill;c.fill()};
+  c.save();c.translate(q.x,q.y-q.h/2);
+  circle(r+4,focus?'#bf9651':'#c6b492');circle(r+2.6,focus?'#214b40':'#fffdf7');
+  circle(r,focus?'#f1d69b':female?'#f1d6c2':'#d2e5d8');
+  if(img&&img.naturalWidth&&img.naturalHeight){
+   const w=img.naturalWidth,h=img.naturalHeight,m=Math.min(w,h);
+   c.clip();c.drawImage(img,(w-m)/2,(h-m)/2,m,m,-r,-r,2*r,2*r);
+  }else label(c,(q.given[0]||'')+(q.surname[0]||''),0,0,r*1.7,r*.8,400,serif,focus?'#3f472e':female?'#884c37':'#315c4e');
+  c.restore();
+ }
+ function card(c,q,narrow){
+  const {w,h,r,x,y,focus,stack}=q,ink=focus?'#fff8e1':'#203f36',gold=focus?'#f2d9a8':'#705733';
+  const radius=stack?7:narrow?16:11;
+  const box=(grow=0)=>roundRect(c,x-w/2-grow,y-h/2-grow,w+grow*2,h+grow*2,radius+grow);
+  if(focus){
+   box(3);c.fillStyle='#fcf7e7';c.fill();c.lineWidth=1.35;c.strokeStyle='#ad884b';c.stroke();
+  }
+  box();c.fillStyle=focus?'#214c40':'#fffdf7';c.fill();
+  c.lineWidth=narrow?1.9:1.35;c.strokeStyle=focus?'#c7a160':'#cab995';c.stroke();
+  const lines=[[q.given,narrow?(stack?23:25):17.6,700,serif,ink],
+   [q.surname,narrow?(stack?21:23):16,400,serif,ink],
+   ...q.life.map(s=>[s,narrow?18:13,400,sans,focus?'#f2d9a8':'#6c614d']),
+   [q.kin,narrow?17:12.4,700,sans,gold]].filter(l=>l[0]);
+  const avail=h-r-(stack?8:12),required=lines.reduce((t,l)=>t+l[1]*1.22,0),ratio=Math.min(1,avail/required);
+  let top=y+r/2-required*ratio/2+(stack?0:1);
+  for(const [s,size,weight,font,color] of lines){
+   const step=size*1.22*ratio;
+   label(c,s,x,top+step/2,w-12,size*ratio,weight,font,color);top+=step;
+  }
+ }
+ function photo(url){
+  if(!url)return Promise.resolve(null);
+  return new Promise(resolve=>{
+   const img=new Image();
+   const finish=value=>{img.onload=img.onerror=null;resolve(value)};
+   img.onload=()=>finish(img);img.onerror=()=>finish(null);img.src=url;
+  });
+ }
+ async function render(p,scale,key){
+  const canvas=document.createElement('canvas');
+  try{
+   canvas.width=Math.ceil(p.w*scale);canvas.height=Math.ceil(p.h*scale);
+   const c=canvas.getContext('2d',{alpha:false});
+   if(!c)return null;
+   c.scale(canvas.width/p.w,canvas.height/p.h);
+   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+   paper(c,p);
+   for(const q of p.cards)card(c,q,p.narrow);
+   // Only a handful of decoded photos are live, even in a very large branch.
+   for(let i=0;i<p.cards.length;i+=5){
+    if(key!==sessionKey)throw Error('Сеанс завершён.');
+    await Promise.all(p.cards.slice(i,i+5).map(async q=>{if(q.r)portrait(c,q,await photo(q.photo))}));
+   }
+   return await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
+  }finally{canvas.width=canvas.height=1}
+ }
+ async function blob(){
+  const key=sessionKey,p=capture();
+  if(document.fonts?.load)await Promise.all([serif,sans].flatMap(font=>[400,700].map(weight=>document.fonts.load(weight+' 18px '+font,'Древо').catch(()=>{}))));
+  const phone=ios()||/Android/i.test(navigator.userAgent||''),limit=phone?8192:16384,area=phone?12000000:29000000;
+  let scale=Math.min(4,limit/Math.max(p.w,p.h),Math.sqrt(area/(p.w*p.h)));
+  // Safari can deny a large allocation if several canvases share the same view.
+  for(let attempt=0;attempt<3;attempt++,scale*=.67){
+   if(sessionKey!==key)break;
+   const image=await render(p,scale,key);
+   if(image?.type==='image/jpeg'&&image.size&&sessionKey===key)return image;
+  }
+  throw Error('Не удалось создать JPG. Освободите память устройства и повторите попытку.');
+ }
+ function preview(image,name){
+  showPanel('jpg',hdr('Древо в JPG')+'<div class="pBody"><img id="treePreview" alt="Семейное древо" style="display:block;max-height:43vh;width:100%;object-fit:contain"><a id="saveTreeFile" class="primary switchMe" style="text-decoration:none;display:flex;align-items:center;justify-content:center;gap:9px;margin:16px auto 8px">'+ico('download',18)+'Скачать JPG</a><button id="shareTreeFile" class="assign" hidden>Поделиться…</button><p id="treeFileNote"></p><p style="font-size:13px;color:var(--muted)">Фотографии и даты будут видны в JPG без пароля.</p></div>','Сохранить древо');
+  const url=URL.createObjectURL(image),thumb=$('#treePreview'),anchor=$('#saveTreeFile'),share=$('#shareTreeFile');
+  thumb.src=anchor.href=url;anchor.download=name;
+  const observer=new MutationObserver(()=>{
+   if(!thumb.isConnected){observer.disconnect();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+  });
+  observer.observe(panel,{childList:true});
+  try{
+   const file=new File([image],name,{type:image.type}),data={files:[file]};
+   if(navigator.share&&navigator.canShare?.(data)){
+    share.hidden=false;
+    share.onclick=async()=>{try{await navigator.share(data)}catch(e){if(e.name!=='AbortError')toast('Чтобы сохранить файл, нажмите «Скачать JPG».')}};
+    $('#treeFileNote').textContent='Чтобы сохранить в «Фото», нажмите «Поделиться…» и выберите «Сохранить изображение».';
+   }
+  }catch{}
+ }
+ async function save(){
+  if(working)return;
+  if(!root||!scene||!Object.keys(scene.positions).length){toast('Для скачивания откройте древо с персонами.');return}
+  const btn=$('#treeJpg'),key=sessionKey,subject=root,year=timeYear;
+  working=true;stopPlay();
+  if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true')}
+  try{
+   showPanel('jpg',hdr('Древо в JPG')+'<div class="pBody" id="renderingTree" role="status"><p>Готовим изображение древа…</p></div>','Сохранить древо');
+   const waiting=$('#renderingTree');
+   const image=await blob();
+   if(!waiting?.isConnected)return;
+   if(!sessionKey||key!==sessionKey)return;
+   const name='Drevo-'+subject+(year===null?'':'-'+year)+'.jpg';
+   preview(image,name);
+  }catch(e){if(sessionKey===key){if($('#renderingTree'))closePanel();toast(e.message||'Не удалось сохранить JPG.')}}
+  finally{working=false;if(btn){btn.disabled=false;btn.removeAttribute('aria-busy')}}
+ }
+ return {blob,save};
+})();
+async function treeJpegBlob(){return treeImage08.blob()}
+async function saveTreeJpg(){return treeImage08.save()}
+
 function lockApp(){return deviceEntry.forget(true)}
 function installCover(){deviceEntry.init()}
 ;
@@ -4891,9 +5086,6 @@ window.addEventListener('resize',()=>{
  clearTimeout(resizeTimer);
  resizeTimer=setTimeout(()=>{if(sessionKey&&tab==='tree'&&root&&shade.hidden){stopPlay();renderTree()}},120);
 });
-window.addEventListener('hashchange',()=>{if(sessionKey)invitations.follow();else invitations.prepare()});
-invitations.prepare();
-document.addEventListener('close',invitations.resume,true);
 installCover();
 window.addEventListener('online',offerEdition);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)offerEdition()});
@@ -4902,7 +5094,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)offerEditi
 
 <script id="yuch-pwa-loader">
 (()=>{
- const VERSION="drevo-0.7.1", REQUIRED=["./index.html","./album.bin","./family.json"];
+ const VERSION="drevo-0.8.0", REQUIRED=["./index.html","./album.bin","./family.json"];
  const set=(state,text)=>{document.documentElement.dataset.yuchOffline=state;document.documentElement.dataset.yuchOfflineDetail=text;};
  const workerVersion=controller=>new Promise(resolve=>{if(!controller)return resolve(null);const ch=new MessageChannel();const timeout=setTimeout(()=>{ch.port1.close();resolve(null);},1000);ch.port1.onmessage=e=>{clearTimeout(timeout);ch.port1.close();resolve(e.data);};try{controller.postMessage('YUCH_VERSION',[ch.port2]);}catch(e){clearTimeout(timeout);resolve(null);}});
  async function verify(reg){

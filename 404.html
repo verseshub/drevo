@@ -20,29 +20,10 @@ a:not([hidden]){display:inline-block;padding:12px 22px;border-radius:12px;backgr
 <body>
 <main>
 <h1>Древо</h1>
-<p id="message">Страница не найдена. Проверьте адрес или откройте приглашение заново.</p>
-<a id="open" hidden>Открыть «Древо»</a>
-<noscript>Чтобы открыть семейный альбом, включите JavaScript.</noscript>
+<p>Такой страницы нет. Откройте поиск, чтобы выбрать человека.</p>
+<a id="open" href="./">Перейти к поиску</a>
 </main>
 <script>
-(()=>{
-  if(!/^https?:$/.test(location.protocol))return;
-  // GitHub Pages may serve this file at /123 or /project/123.
-  const path=location.pathname;
-  const route=/^\/(?:([\w.-]+)\/)?([1-9][0-9]{0,15})\/?$/.exec(path);
-  const project=/^\/([\w.-]+)\/[^/]/.exec(path);
-  if(!route&&!project)return;
-  const base=new URL('/',location.origin);
-  if(project)base.pathname='/'+project[1]+'/';
-  if(route){
-    base.hash='i='+route[2];
-    document.getElementById('message').textContent='Открываем семейное древо…';
-  }
-  const open=document.getElementById('open');
-  open.href=base.href;
-  open.hidden=false;
-  if(route)location.replace(base.href);
-})();
-</script>
-</body>
-</html>
+const part=location.pathname.split('/').filter(Boolean);
+document.getElementById('open').href=part.length>1?'/'+part[0]+'/':'/';
+</script></body></html>
