@@ -1142,7 +1142,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 
-<meta name="yuch-version" content="drevo-0.8.2">
+<meta name="yuch-version" content="drevo-0.8.4">
 <meta name="theme-color" content="#132b30"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Древо">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png"><link rel="shortcut icon" href="./favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -1168,6 +1168,39 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .narrow .node .life.longLife,.narrow .node.stackNode .life.longLife{font-size:17px}
 .node .life.longLife{font-size:13px}
 .yearItem .treeKin{color:#326751;font-weight:600}
+</style>
+<style>
+#panel .relLaunch .editEdges{grid-column:1/-1;background:transparent;border:0;min-height:42px;color:var(--green);gap:7px;text-decoration:underline;text-decoration-color:#c6b895;text-underline-offset:4px}
+#profileEditor #familyEdges{border:1px solid #d7c9ae;border-radius:14px;background:#fffaf0;padding:0 13px;min-width:0}
+#familyEdges summary{gap:9px;color:var(--green);min-height:50px;font-size:15px;font-weight:600}
+#familyEdges summary span{flex:1}
+#familyEdges summary em{padding:3px 8px;font-size:12px;border-radius:15px;background:#e8ebdb;font-style:normal}
+#profileEditor #familyEdges summary svg:first-child{transform:none}
+#familyEdges>p{font-size:13px;line-height:1.47;color:var(--bark);padding-bottom:12px}
+#familyEdges .edgeGroup{padding-bottom:8px}
+#familyEdges h4{font:500 17px/1.4 var(--serif);color:var(--green);padding:3px 0 5px;border-bottom:1px solid var(--line);margin:0}
+.edgeRow{display:flex;align-items:center;gap:10px;min-width:0;padding:8px 0;scroll-margin-block:100px}
+.edgeRow+.edgeRow{border-top:1px solid #eae0cd}
+.edgePerson{min-width:0;flex:1;overflow-wrap:anywhere}
+.edgePerson b{font:500 16px/1.28 var(--serif);display:block}
+.edgePerson small{margin-top:3px}
+.edgeToggle{border:1px solid #e6cdbb;border-radius:10px;min-height:44px;padding:6px 9px;color:#903f31;background:#fff8ef;font:500 13px/1.25 Inter,sans-serif;flex:none}
+.edgeRow.isPending{background:#f9ede0;box-shadow:8px 0 #f9ede0,-8px 0 #f9ede0}
+.edgeRow.isPending .edgePerson b{text-decoration:line-through;text-decoration-color:#a24b3e}
+.edgeToggle[aria-pressed=true]{color:var(--green);border-color:#b7c7af;background:#f2f5e9}
+.edgeToggle:active{transform:scale(.96)}
+#profileEditor .edgeStatus{font-size:13px;line-height:1.45;color:#85352a;margin:0 0 10px}
+@media(max-width:400px){#profileEditor #familyEdges{padding:0 10px}.edgeRow{gap:8px}.edgeToggle{max-width:76px}.edgePerson b{font-size:15px}}
+@media(max-width:350px){.edgeRow .avatar{display:none}}
+</style>
+<style>
+#panel .relLaunch .editEdges{grid-column:auto;min-height:46px;text-decoration:none;border:1px solid #b6c6b6;color:#204b40;background:#edf1e5}
+#panel .relLaunch .addSpouse:only-child,#panel .relLaunch .addSpouse:last-child{grid-column:1/-1}
+#panel .relLaunch button{line-height:1.3;padding:7px 6px}
+#panel .relLaunch button span{overflow-wrap:anywhere}
+#familyEdges .spouseHint{font-size:12.5px;line-height:1.4;color:var(--bark);margin:8px 0 4px}
+#familyEdges .edgeGroup+.edgeGroup{margin-top:3px}
+@media(max-width:400px){#familyEdges summary{gap:6px;font-size:14px}#panel .relLaunch button{min-height:48px}}
 </style>
 </head>
 <body class="locked">
@@ -1421,7 +1454,8 @@ async function persist(data,shared=sharedState){
 // Explicit removals travel with the encrypted snapshot. Missing rows alone are never deletions.
 let removalState={};
 function removalInfo(book){
- return book?.removed?.length?{removed:book.removed,removedRefs:book.removedRefs||[]}:{};
+ const info=book?.removed?.length?{removed:book.removed,removedRefs:book.removedRefs||[]}:{};
+ return {...info,...linkHistory(book,book?.unlinked),...spouseHistory(book,book?.removedSpouses)};
 }
 function validateRemovals(data,people){
  if(data.removed===undefined&&data.removedRefs===undefined)return;
@@ -1464,7 +1498,8 @@ function withoutPeople(book,ids,extraRefs=[]){
   fams.push(row);
  }
  const pics=book.pics.map(im=>im.people.some(id=>gone.has(id))?{...im,people:im.people.filter(keep),main:im.main.filter(keep)}:im);
- return {...book,people,fams,pics,removed:[...gone],removedRefs:[...refs.values()]};
+ const {unlinked,removedSpouses,...rest}=book;
+ return {...rest,people,fams,pics,removed:[...gone],removedRefs:[...refs.values()],...linkHistory({people,fams},unlinked),...spouseHistory({people,fams},removedSpouses)};
 }
 async function removePerson(id){
  if(!sessionKey||!person(id))throw Error('Профиль не найден.');
@@ -1524,10 +1559,17 @@ function removalReview(list){
 }
 
 function model(people=PEOPLE,fams=FAMS,pics=photoRecords()){
- return {people,fams,pics,...removalState};
+ const {unlinked,removedSpouses,...removed}=removalState;
+ return {people,fams,pics,...removed,...linkHistory({people,fams},unlinked),...spouseHistory({people,fams},removedSpouses)};
 }
-async function commitFamily(np,nf){
- await persist(model(np,nf));updatePeople(np,nf);
+async function commitFamily(np,nf,corrections=removalState.unlinked,marriageCuts=removalState.removedSpouses){
+ const data=model(np,nf);
+ Object.assign(data,linkHistory(data,corrections),spouseHistory(data,marriageCuts));
+ validateBook(data);
+ const key=sessionKey;
+ await persist(data);
+ if(sessionKey!==key)throw Error('Сеанс завершён.');
+ removalState=removalInfo(data);updatePeople(np,nf);
 }
 function addedRelative(id,origin){
  memory=null;historyTree=[];listQuery='';listFilter='Все';closePanel();focusTree(origin);
@@ -1568,6 +1610,8 @@ function validateBook(data){
   people.add(p.id);
  }
  validateRemovals(data,people);
+ if(data.removedSpouses!==undefined&&(!Array.isArray(data.removedSpouses)||data.removedSpouses.some(edge=>!Array.isArray(edge)||edge.length!==2||edge[0]===edge[1]||edge.some(id=>!people.has(id)))))throw Error('Некорректная супружеская связь.');
+ if(data.unlinked!==undefined&&(!Array.isArray(data.unlinked)||data.unlinked.some(edge=>!Array.isArray(edge)||edge.length!==2||edge[0]===edge[1]||edge.some(id=>!people.has(id)))))throw Error('Некорректная правка связи.');
  for(const f of data.fams){
   if(!Array.isArray(f.pair)||!Array.isArray(f.children)||new Set(f.pair).size!==f.pair.length||f.pair.length>2||f.pair.length<1||![...f.pair,...f.children].every(i=>people.has(i)))throw Error('Связь');
   for(const c of f.children){if(parents.has(c))throw Error('Связь');parents.set(c,f.pair)}
@@ -1583,19 +1627,64 @@ function validateBook(data){
   if(!known.has(im.id)&&(!/^data:image\/(jpeg|webp|png|gif);base64,[A-Za-z0-9+/=]+$/.test(im.data)))throw Error('Формат снимка');
  }
 }
+// Changes from another device always require an explicit selection. A missing
+// relation in a legacy backup is not a request to remove it.
+function archiveLinkChanges(here,incoming){
+ const byChild=book=>new Map(book.fams.flatMap(f=>f.children.map(c=>[c,f])));
+ const live=byChild(here),wanted=byChild(incoming),cuts=new Map(),proposals=[];
+ const blocked=new Set((here.unlinked||[]).map(e=>e.join('/')));
+ for(const [p,c] of incoming.unlinked||[]){
+  if(!live.get(c)?.pair.includes(p))continue;
+  if(!cuts.has(c))cuts.set(c,[]);
+  cuts.get(c).push(p);
+ }
+ for(const [child,remove] of cuts){
+  const row=wanted.get(child),current=live.get(child).pair;
+  const add=(row?.pair||[]).filter(p=>!current.includes(p)&&!blocked.has(p+'/'+child));
+  const remaining=current.filter(p=>!remove.includes(p));
+  if(add.length&&remaining.every(p=>row.pair.includes(p))&&add.length+remaining.length<=2){
+   proposals.push({child,remove,add});
+  }else for(const parent of remove)proposals.push({child,remove:[parent],add:[]});
+ }
+ return {proposals,blocked,cuts};
+}
+function linkReview(m){
+ if(!m.edgeChanges.length)return '';
+ const names=gBy(m.out.people);
+ const label=id=>esc(gTitle(names.get(id)))+' · '+yearText(names.get(id));
+ const list=ids=>ids.map(label).join(', ');
+ return '<div class="mReview"><h3>Исправления родства</h3><p>Отметьте только те изменения, которые хотите принять. Все профили сохранятся.</p>'+
+  m.edgeChanges.map(({child,remove,add},index)=>'<label class="mRow"><input type="checkbox" data-edge-change="'+index+'" onchange="updateMergeButton()">'+
+  '<span><b>'+label(child)+'</b><small>Убрать из родителей — '+list(remove)+'</small>'+(add.length?'<small>Добавить в родители — '+list(add)+'</small>':'')+'</span></label>').join('')+'</div>';
+}
+function applyLinkReview(book,choices){
+ if(!choices.length)return book;
+ const next=correctedBook(book,choices.flatMap(r=>r.remove.map(p=>[p,r.child])));
+ let fams=next.fams;
+ for(const r of choices)for(const p of r.add)fams=familyLinks.link(next.people,fams,p,r.child);
+ const {unlinked,...rest}=next;
+ const out={...rest,fams,...linkHistory({people:next.people,fams},unlinked)};
+ validateBook(out);
+ return out;
+}
+
 function mergedBook(incoming){
  const here=model(),people=[...PEOPLE],fams=FAMS.map(f=>({...f,pair:[...f.pair],children:[...f.children]}));
  const known=new Set(people.map(p=>p.id)),newIds=[];
  for(const p of incoming.people)if(!known.has(p.id)){people.push(p);newIds.push(p.id);known.add(p.id)}
+ const {proposals:edgeChanges,blocked,cuts}=archiveLinkChanges(here,incoming);
+ const spouseChanges=spouseProposals(here,incoming);
  let changes=0,conflicts=0;
  for(const f of incoming.fams){
   for(const child of f.children){
+   if(cuts.has(child))continue;
+   if(f.pair.some(p=>blocked.has(p+'/'+child))){conflicts++;continue}
    const original=fams.find(j=>j.children.includes(child));
    if(original&&f.pair.every(i=>original.pair.includes(i)))continue;
    if(original&&!original.pair.every(i=>f.pair.includes(i))){conflicts++;continue}
    if(original)original.children=original.children.filter(i=>i!==child);
    let dest=fams.find(j=>j.pair.length===f.pair.length&&j.pair.every(i=>f.pair.includes(i)));
-   if(!dest){dest={...f,children:[]};fams.push(dest)}
+   if(!dest){dest=f.pair.length===2?{pair:f.pair.slice(),children:[],coParents:true,since:0,end:null}:{...f,children:[]};fams.push(dest)}
    dest.children.push(child);changes++;
   }
  }
@@ -1608,7 +1697,7 @@ function mergedBook(incoming){
  }
  const out=model(people,fams.filter(f=>f.children.length||f.pair.length===2),[...allPics.values()]);
  validateBook(out);
- return {out,added:newIds.length,links:changes,conflicts,photos:allPics.size-here.pics.length,tags};
+ return {out,edgeChanges,spouseChanges,added:newIds.length,links:changes,conflicts,photos:allPics.size-here.pics.length,tags};
 }
 function profilePatches(incoming){
  const base=new Map((sharedState?.base?.people||archiveData.people).map(p=>[p.id,p])), patches=[];
@@ -1672,7 +1761,7 @@ function patchReview(list){
 function updateMergeButton(){
  const m=pendingMerge;
  if(!m||!$('#applyBook'))return;
- const deleting=$$('[data-remove]:checked').length,selected=$$('[data-merge]:checked').length+deleting;
+ const deleting=$$('[data-remove]:checked').length,selected=$$('[data-merge]:checked').length+deleting+$$('[data-edge-change]:checked').length+$$('[data-marriage]:checked').length;
  if(m.fromRelease){$('#applyBook').textContent=selected?'Принять выбранные поля ('+selected+')':'Оставить мои данные';return}
  $('#applyBook').disabled=!(m.added+m.links+m.photos+m.tags+selected);
  $('#applyBook').textContent=deleting?'Принять изменения и удалить ('+deleting+')':selected?'Принять изменения ('+selected+')':'Принять дополнения';
@@ -1691,10 +1780,10 @@ async function importBook(input){
   data=gFold(data,merged);
   const m=mergedBook(data);m.removals=requested;m.patches=profilePatches(data);pendingMerge=m;
   const additions=m.added+m.links+m.photos+m.tags;
-  const summary=additions?'<h3>Новые сведения</h3><p>Профили — '+m.added+'<br>Связи — '+m.links+'<br>Фотографии — '+m.photos+'<br>Отметки на снимках — '+m.tags+'</p>':!m.patches.length&&!requested.length?'<p>Новых данных для добавления нет.</p>':'';
+  const summary=additions?'<h3>Новые сведения</h3><p>Профили — '+m.added+'<br>Связи — '+m.links+'<br>Фотографии — '+m.photos+'<br>Отметки на снимках — '+m.tags+'</p>':!m.patches.length&&!requested.length&&!m.edgeChanges.length&&!m.spouseChanges.length?'<p>Новых данных для добавления нет.</p>':'';
   showPanel('merge',hdr('Проверка изменений','openManage()')+'<div class="pBody">'+summary+(m.conflicts?'<p>Противоречивые связи ('+m.conflicts+') будут пропущены.</p>':'')+
    (m.added?'<p>Если двое родственников независимо создали карточки одного человека, возможны повторы.</p>':'')+
-   removalReview(requested)+patchReview(m.patches)+'<div class="mFoot"><p id="mergeError" class="relError" role="alert" hidden></p><button id="applyBook" class="primary switchMe" onclick="acceptAdditions()">Принять дополнения</button><button class="assign" onclick="openManage()">Отмена</button></div></div>','Проверка изменений');
+   spouseReview(m)+linkReview(m)+removalReview(requested)+patchReview(m.patches)+'<div class="mFoot"><p id="mergeError" class="relError" role="alert" hidden></p><button id="applyBook" class="primary switchMe" onclick="acceptAdditions()">Принять дополнения</button><button class="assign" onclick="openManage()">Отмена</button></div></div>','Проверка изменений');
   updateMergeButton();
  }catch{toast('Файл не подходит для этой семьи, повреждён или содержит противоречивые связи.')}
 }
@@ -1703,6 +1792,11 @@ async function acceptAdditions(){
  const error=$('#mergeError');error.hidden=true;
  try{
   let d=mergeSelected(pendingMerge,new Set($$('[data-merge]:checked').map(x=>+x.dataset.merge)));
+  const corrections=$$('[data-edge-change]:checked').map(x=>pendingMerge.edgeChanges?.[+x.dataset.edgeChange]).filter(Boolean);
+  const marriageEdits=$$('[data-marriage]:checked').map(x=>pendingMerge.spouseChanges?.[+x.dataset.marriage]).filter(Boolean);
+  d=editMarriages(d,marriageEdits.filter(item=>!item.add));
+  d=applyLinkReview(d,corrections);
+  d=editMarriages(d,marriageEdits.filter(item=>item.add));validateBook(d);
   const removals=$$('[data-remove]:checked').map(x=>+x.dataset.remove).filter(id=>pendingMerge.removals?.includes(id));
   if(removals.length){
    if(!window.confirm('Удалить выбранные профили ('+removals.length+') и их родственные связи на этом устройстве?'))return;
@@ -1777,7 +1871,7 @@ function describe(a,b){
   return sex(b,'Брат','Сестра')+(shared.length===1?sex(shared[0],' по отцу',' по матери'):'');
  }
  const couple=unions(a).find(f=>f.pair.includes(b));
- if(couple?.coParents)return sex(b,'Отец общих детей','Мать общих детей');
+ if(couple&&!isSpousal(couple))return sex(b,'Отец общих детей','Мать общих детей');
  if(couple)return couple.end?sex(b,'Бывший супруг','Бывшая супруга'):sex(b,'Супруг','Супруга');
  const kin=(up)=>{let layer=[a];for(let step=1;step<=5;step++){
   layer=layer.flatMap(up?fatherMother:children);
@@ -1791,10 +1885,11 @@ function describe(a,b){
  if(!g.length)return 'Связь пока не установлена';
  if(g.length===3){
   const c=g[1];
-  if(partners(a).includes(c)&&fatherMother(c).includes(b))return sex(b,'Отец','Мать')+sex(c,' супруга',' супруги');
-  if(fatherMother(a).includes(c)&&partners(c).includes(b))return sex(b,'Супруг матери','Супруга отца');
+  if(spousesOf(a).includes(c)&&fatherMother(c).includes(b))return sex(b,'Отец','Мать')+sex(c,' супруга',' супруги');
+  if(fatherMother(a).includes(c)&&spousesOf(c).includes(b))return sex(b,'Супруг','Супруга')+' '+sex(c,'отца','матери');
+  if(children(a).includes(c)&&spousesOf(c).includes(b))return sex(b,'Муж','Жена')+' '+sex(c,'сына','дочери');
   if(children(a).includes(c)&&partners(c).includes(b))return sex(b,'Отец','Мать')+' '+sex(c,'детей сына','детей дочери');
-  if(partners(a).includes(c)&&children(c).includes(b))return sex(b,'Сын','Дочь')+sex(c,' супруга',' супруги');
+  if(spousesOf(a).includes(c)&&children(c).includes(b))return sex(b,'Сын','Дочь')+sex(c,' супруга',' супруги');
  }
  return 'Связь через семью';
 }
@@ -1991,11 +2086,101 @@ function peopleResults(limit=60){
  if(entries.length>limit)$('#entries').insertAdjacentHTML('beforeend',moreBtn('peopleResults',limit,entries.length));
 }
 ;
+// Spouses and parents are independent. A two-adult family can have either
+// or both kinds of link. A parent-only row has no marriage or divorce.
+function isSpousal(f){
+ return !!(f?.pair?.length===2&&(!f.coParents||f.marriage||f.end||f.divorce));
+}
+function spousesOf(id){return [...new Set(unions(id).filter(isSpousal).flatMap(f=>f.pair.filter(n=>n!==id)))];}
+function spouseIssue(index,a,b){
+ if(!index.map.has(a)||!index.map.has(b))return 'Выберите существующий профиль.';
+ if(a===b)return 'Выберите другого человека.';
+ if(index.married.get(a)?.has(b))return 'Эти люди уже указаны как супруги.';
+ if(index.includesAncestor(a,b)||index.includesAncestor(b,a))return 'Нельзя указать прямого предка или потомка как супруга.';
+ if((index.up.get(a)||[]).some(i=>index.up.get(b)?.includes(i)))return 'У этих людей есть общий родитель.';
+ return '';
+}
+function attachSpouse(people,fams,a,b,metadata=null){
+ const why=spouseIssue(familyLinks.familyIndex(people,fams),a,b);
+ if(why)throw Error(why);
+ const row=fams.find(f=>f.pair.includes(a)&&f.pair.includes(b));
+ // Do not infer the date of a marriage from the oldest child's birth.
+ const marriage={pair:row?.pair.slice()||[a,b],children:row?.children.slice()||[],since:0,end:null};
+ if(isSpousal(metadata)&&gPair(metadata.pair)===gPair(marriage.pair)){
+  for(const field of ['marriage','end','divorce','since'])if(metadata[field]!=null)marriage[field]=metadata[field];
+ }
+ return row?fams.map(f=>f===row?marriage:f):[...fams,marriage];
+}
+function parentsOnly(pair,children,by){
+ const since=children.reduce((min,id)=>{const y=by.get(id)?.born?.y;return y&&(!min||y<min)?y:min},0);
+ return {pair:pair.slice(),children:children.slice(),coParents:true,since,end:null};
+}
+function detachSpouse(fams,a,b,people){
+ const row=fams.find(f=>a!==b&&isSpousal(f)&&f.pair.includes(a)&&f.pair.includes(b));
+ if(!row)throw Error('Супружеская связь не найдена. Откройте профиль заново.');
+ if(!row.children.length)return fams.filter(f=>f!==row);
+ const parents=parentsOnly(row.pair,row.children,gBy(people));
+ return fams.map(f=>f===row?parents:f);
+}
+function spouseHistory(book,changes,aliases){
+ if(!changes?.length)return {};
+ const ids=new Set(book.people.map(p=>p.id)),seen=new Set(book.fams.filter(isSpousal).map(f=>gPair(f.pair))),removedSpouses=[];
+ for(const pair of changes){
+  const [a,b]=pair.map(n=>aliases?.get(n)||n).sort((x,y)=>x-y),key=a+'/'+b;
+  if(a===b||!ids.has(a)||!ids.has(b)||seen.has(key))continue;
+  seen.add(key);removedSpouses.push([a,b]);
+ }
+ return removedSpouses.length?{removedSpouses}:{};
+}
+function editMarriages(book,changes){
+ if(!changes.length)return book;
+ let fams=book.fams;
+ const {removedSpouses,...rest}=book,removed=[...(removedSpouses||[])];
+ for(const change of changes){
+  const [a,b]=change.pair;
+  if(change.add)fams=attachSpouse(book.people,fams,a,b,change.row);
+  else{fams=detachSpouse(fams,a,b,book.people);removed.push([a,b])}
+ }
+ return {...rest,fams,...spouseHistory({people:book.people,fams},removed)};
+}
+// Merge marital status separately from children. Preserve a local correction
+// when the shared release changed only the membership of the children's group.
+function mergedMarriages(old,local,next){
+ const pairs=b=>new Map(b.fams.filter(isSpousal).map(f=>[gPair(f.pair),f]));
+ const before=pairs(old),mine=pairs(local),out=pairs(next);
+ const priorCuts=new Set((old.removedSpouses||[]).map(gPair));
+ for(const key of before.keys())if(!mine.has(key))out.delete(key);
+ for(const [key,row] of mine)if(!before.has(key)&&!out.has(key))out.set(key,row);
+ for(const pair of local.removedSpouses||[]){
+  const key=gPair(pair);if(!priorCuts.has(key)&&!mine.has(key))out.delete(key);
+ }
+ return out;
+}
+function spouseProposals(here,incoming){
+ const active=new Set(here.fams.filter(isSpousal).map(f=>gPair(f.pair)));
+ const blocked=new Set((here.removedSpouses||[]).map(gPair)),list=[];
+ for(const row of incoming.fams.filter(isSpousal)){
+  const key=gPair(row.pair);
+  if(!active.has(key)&&!blocked.has(key))list.push({pair:row.pair,add:true,row});
+ }
+ for(const pair of incoming.removedSpouses||[])if(active.has(gPair(pair)))list.push({pair,add:false});
+ return list;
+}
+function spouseReview(m){
+ if(!m.spouseChanges.length)return '';
+ const names=gBy(m.out.people);
+ return '<div class="mReview"><h3>Супружеские связи</h3><p>Выберите изменения, которые хотите принять. Связи с детьми сохранятся.</p>'+
+  m.spouseChanges.map(({pair,add},i)=>'<label class="mRow"><input type="checkbox" data-marriage="'+i+'" onchange="updateMergeButton()"><span><b>'+
+   pair.map(n=>esc(gTitle(names.get(n)))+' · '+yearText(names.get(n))).join('<br>')+'</b><small>'+(add?'Указать как супругов':'Убрать супружескую связь')+'</small></span></label>').join('')+'</div>';
+}
+
 function relativeButtons(id) {
  const both=fatherMother(id).length>=2;
  return '<div class="relLaunch">'+
    '<button type="button" onclick="openRelative('+id+',true)">'+ico('plus',17)+'<span>'+(both?'Добавить предка':'Добавить родителя')+'</span></button>'+
-   '<button type="button" onclick="openRelative('+id+',false)">'+ico('plus',17)+'<span>Добавить ребёнка</span></button></div>';
+   '<button type="button" onclick="openRelative('+id+',false)">'+ico('plus',17)+'<span>Добавить ребёнка</span></button>'+
+   '<button type="button" class="addSpouse" onclick="openSpouse('+id+')">'+ico('plus',17)+'<span>'+(person(id).sex==='M'?'Добавить супругу':'Добавить супруга')+'</span></button>'+
+   (fatherMother(id).length||children(id).length||spousesOf(id).length?'<button type="button" class="editEdges" onclick="editProfile('+id+',true)">'+ico('edit',16)+'<span>Изменить связи</span></button>':'')+'</div>';
 }
 const familyLinks=(()=>{
  const dateNum=d=>d.y*10000+d.m*100+d.d;
@@ -2029,10 +2214,14 @@ const familyLinks=(()=>{
     maiden:maiden===surname?'':maiden,city:str('city'),note:String(fields.get('note')||'').trim(),job:''};
  }
  function familyIndex(people,families) {
-  const map=new Map(people.map(p=>[p.id,p])),up=new Map(),couples=new Map();
+  const map=new Map(people.map(p=>[p.id,p])),up=new Map(),couples=new Map(),married=new Map();
   for(const f of families){
    for(const child of f.children)up.set(child,[...new Set([...(up.get(child)||[]),...f.pair])]);
    for(const x of f.pair){
+    if(isSpousal(f)){
+     if(!married.has(x))married.set(x,new Set());
+     married.get(x).add(f.pair.find(n=>n!==x));
+    }
     if(!couples.has(x))couples.set(x,new Set());
     for(const y of f.pair)if(x!==y)couples.get(x).add(y);
    }
@@ -2065,7 +2254,7 @@ const familyLinks=(()=>{
    if(a.died?.y&&b.born.y&&b.born.y>a.died.y+1)return 'Проверьте год смерти родителя и год рождения ребёнка.';
    return '';
   }
-  return {map,up,couples,invalid,includesAncestor};
+  return {map,up,couples,married,invalid,includesAncestor};
  }
  function link(people,families,parent,child,other=0) {
   const index=familyIndex(people,families),known=index.up.get(child)||[];
@@ -2090,7 +2279,7 @@ const familyLinks=(()=>{
   const birth=index.map.get(child).born.y;
   if(key){
    key.children.push(child);
-   if(birth&&(!key.since||key.coParents&&birth<key.since))key.since=birth;
+   if(birth&&!isSpousal(key)&&(!key.since||birth<key.since))key.since=birth;
   }else{
    const f={pair,children:[child],since:birth||0,end:null};
    if(partner)f.coParents=true;
@@ -2105,7 +2294,7 @@ const familyLinks=(()=>{
  }
  const names=p=>esc(p.first+' '+p.surname+(p.maiden?' ('+p.maiden+')':'')+(p.born.y?' · '+p.born.y:''));
  const option=p=>'<option value="'+p.id+'">'+names(p)+'</option>';
- function open(id,up){
+ function open(id,up,spouse=false){
   const owner=person(id),parents=fatherMother(id);
   if(!owner)return;
   const back='profile('+id+')';
@@ -2114,20 +2303,21 @@ const familyLinks=(()=>{
     parents.map(i=>relationRow(person(i),describe(id,i))).join('')+'</div></div>','Добавить предка');
    return;
   }
-  const title=up?'Добавить родителя':'Добавить ребёнка';
+  const title=spouse?'Супруг или супруга':up?'Добавить родителя':'Добавить ребёнка';
   const index=familyIndex(PEOPLE,FAMS);
   const ordered=[...PEOPLE].filter(p=>p.id!==id).sort((a,b)=>a.surname.localeCompare(b.surname,'ru')||a.given.localeCompare(b.given,'ru')||a.born.y-b.born.y);
-  const allowed=ordered.filter(p=>!(up?index.invalid(p.id,id):index.invalid(id,p.id)));
-  const others=ordered.filter(p=>!index.includesAncestor(id,p.id)&&!index.includesAncestor(p.id,id));
+  const allowed=ordered.filter(p=>!(spouse?spouseIssue(index,id,p.id):up?index.invalid(p.id,id):index.invalid(id,p.id)));
+  const others=up||spouse?[]:ordered.filter(p=>!index.includesAncestor(id,p.id)&&!index.includesAncestor(p.id,id));
   const known=others.filter(p=>index.couples.get(id)?.has(p.id));
   const optOther='<option value="">Указать позже</option>'+
-    (known.length?'<optgroup label="Есть общие дети">'+known.map(option).join('')+'</optgroup>':'')+
+    (known.length?'<optgroup label="Супруги и вторые родители">'+known.map(option).join('')+'</optgroup>':'')+
     '<optgroup label="Другие профили">'+others.filter(p=>!known.includes(p)).map(option).join('')+'</optgroup>';
   const role=(m,f)=>'<label><input type="radio" name="sex" value="M" required><span>'+m+'</span></label><label><input type="radio" name="sex" value="F"><span>'+f+'</span></label>';
   const formBody='<form class="relForm" id="relForm" method="dialog" autocomplete="off">'+
-    '<div class="relFor">'+avatar(owner,42)+'<span><small>'+(up?'Ребёнок':'Родитель')+'</small><b>'+full(owner)+'</b></span></div>'+
+    '<div class="relFor">'+avatar(owner,42)+'<span><small>'+(spouse?'Для профиля':up?'Ребёнок':'Родитель')+'</small><b>'+full(owner)+'</b></span></div>'+
+    (spouse?'<small>Общие дети не обязательны. Связи с детьми не изменятся.</small>':'')+
     '<div class="relTabs"><button type="button" data-mode="new" aria-pressed="true">Новый профиль</button><button type="button" data-mode="existing" aria-pressed="false">Из древа</button></div>'+
-    '<fieldset class="relNew"><div class="relSex">'+(up?role('Отец','Мать'):role('Сын','Дочь'))+'</div>'+
+    '<fieldset class="relNew"><div class="relSex">'+(spouse?role('Супруг','Супруга'):up?role('Отец','Мать'):role('Сын','Дочь'))+'</div>'+
     '<label>Имя и отчество<input name="first" required maxlength="100" placeholder="Можно только имя"></label>'+
     '<label>Фамилия<input name="surname" maxlength="100"></label>'+
     dateMarkup('b','Дата рождения')+
@@ -2140,7 +2330,7 @@ const familyLinks=(()=>{
      '<label>Биография<textarea name="note" maxlength="6000" rows="4"></textarea></label></details></fieldset>'+
     '<fieldset class="relKnown" hidden disabled><label>Поиск в древе<input type="search" placeholder="Фамилия, имя или год" data-lookup="known"></label><label>Профиль<select name="known" required><option value="">Выберите человека</option>'+allowed.map(option).join('')+'</select></label>'+
       '<small class="relHint">'+(allowed.length?'В списке только подходящие профили.':'Подходящих профилей нет. Можно создать новый.')+'</small></fieldset>'+
-    (up?(parents.length?'<div class="relPreset"><small>Другой родитель</small>'+full(person(parents[0]))+'</div>':''):
+    (spouse?'':up?(parents.length?'<div class="relPreset"><small>Другой родитель</small>'+full(person(parents[0]))+'</div>':''):
      '<label class="relOther">Второй родитель<input type="search" placeholder="Поиск в древе" data-lookup="other"><select name="other">'+optOther+'</select></label><div class="relPreset" hidden></div>')+
     '<label class="relDuplicate" hidden><input type="checkbox" name="distinct"><span></span></label>'+
     '<div class="relFoot"><p class="relError" role="alert" hidden></p><button type="submit" class="primary">'+ico('plus',18)+'<span>'+title+'</span></button></div></form>';
@@ -2149,7 +2339,7 @@ const familyLinks=(()=>{
   const alert=find('.relError'),repeat=find('.relDuplicate'),submit=find('button[type=submit]');
   let mode='new',busy=false;
   function updateOther(){
-   if(up)return;
+   if(up||spouse)return;
    const personId=mode==='existing'?Number(el('known').value):0;
    const pre=(index.up.get(personId)||[])[0];
    find('.relOther').hidden=!!pre;el('other').disabled=!!pre;
@@ -2173,14 +2363,16 @@ const familyLinks=(()=>{
   function resetAlert(){
    alert.hidden=true;repeat.hidden=true;el('distinct').checked=false;
   }
-  for(const b of form.querySelectorAll('[data-mode]'))b.onclick=()=>{
-   mode=b.dataset.mode;
-   for(const tab of form.querySelectorAll('[data-mode]'))tab.setAttribute('aria-pressed',String(tab===b));
+  function chooseMode(nextMode){
+   mode=nextMode;
+   for(const tab of form.querySelectorAll('[data-mode]'))tab.setAttribute('aria-pressed',String(tab.dataset.mode===mode));
    find('.relNew').hidden=find('.relNew').disabled=mode!=='new';
    find('.relKnown').hidden=find('.relKnown').disabled=mode==='new';
-   submit.querySelector('span').textContent=mode==='new'?title:'Связать профили';
+   submit.querySelector('span').textContent=mode==='existing'?'Связать профили':spouse?'Создать и связать':title;
    resetAlert();updateOther();
-  };
+  }
+  for(const b of form.querySelectorAll('[data-mode]'))b.onclick=()=>chooseMode(b.dataset.mode);
+  if(spouse)chooseMode(allowed.length?'existing':'new');
   form.oninput=e=>{if(e.target!==el('distinct'))resetAlert()};
   form.onchange=e=>{
    if(e.target===el('dead'))find('.relEnd').hidden=!el('dead').checked;
@@ -2202,7 +2394,8 @@ const familyLinks=(()=>{
      }
     }
     const people=adding?[...PEOPLE,candidate]:PEOPLE.slice();
-    const families=link(people,FAMS,up?candidate.id:id,up?id:candidate.id,up?0:Number(data.get('other')||0));
+    const families=spouse?attachSpouse(people,FAMS,id,candidate.id):
+     link(people,FAMS,up?candidate.id:id,up?id:candidate.id,up?0:Number(data.get('other')||0));
     busy=true;submit.disabled=true;form.setAttribute('aria-busy','true');
     await commitFamily(people,families);
     addedRelative(candidate.id,id);
@@ -2213,9 +2406,10 @@ const familyLinks=(()=>{
    }
   };
  }
- return {open,link,makePerson};
+ return {open,link,makePerson,familyIndex};
 })();
 function openRelative(id,up){familyLinks.open(id,up)}
+function openSpouse(id){familyLinks.open(id,false,true)}
 ;
 const isPhone=()=>innerWidth<720;
 let scene=null, trans={z:1,x:0,y:0},drawmode='auto',asList=false,actorYear=null;
@@ -2415,7 +2609,7 @@ function treeKin(id){
    if(!j||distance.has(j)||names.has(j)||!person(j))continue;
    const ended=fam.end&&(!timeYear||!fam.end.y||timeYear>=fam.end.y);
    let text;
-   if(fam.coParents){
+   if(!isSpousal(fam)){
     text=n?who(j,'Отец','Мать','Родитель')+' '+(n===1?'внуков':n===2?'правнуков':'потомков'):who(j,'Отец','Мать','Родитель')+' общих детей';
    }else if(!n){
     text=ended?who(j,'Бывший супруг','Бывшая супруга','Бывш. супруг(а)'):who(j,'Супруг','Супруга','Супруг(а)');
@@ -2563,6 +2757,10 @@ function connectors(){
   let y;
   if(p.stack||!q){
    const last=q||p;y=last.y+last.h/2;
+  }else if(!isSpousal(e.fam)){
+   if(!runs.length)continue;
+   y=p.y+p.h/2+(e.track||1)*(scene.narrow?17:13);
+   path('M'+p.x+' '+(p.y+p.h/2)+'V'+y+'H'+q.x+'V'+(q.y+q.h/2));
   }else{
    y=p.y+(e.track?p.h/2+e.track*(scene.narrow?17:13):0);
    path('M'+p.x+' '+p.y+'V'+y+'H'+q.x+'V'+q.y,!!e.fam.end&&(!timeYear||timeYear>=e.fam.end.y));
@@ -3404,7 +3602,99 @@ function refreshEdited(id){
  content.scrollTop=scroll;
  activeId=id;drawProfile(id);
 }
-function editProfile(id){
+// Only one family can contain this child. Split that row, keeping any
+// independent marriage and its dates separate from the child's parentage.
+function detachFamilyLink(fams,parentId,childId){
+ const source=fams.find(f=>f.pair.includes(parentId)&&f.children.includes(childId));
+ if(!source||parentId===childId)throw Error('Связь уже изменена. Откройте профиль заново.');
+ const other=source.pair.find(n=>n!==parentId);
+ const remaining=source.children.filter(n=>n!==childId);
+ const keepCouple=source.pair.length===2&&(!source.coParents||source.marriage||source.end||source.divorce);
+ let attached=false;
+ const out=[];
+ for(const row of fams){
+  if(row===source){
+   if(remaining.length||keepCouple)out.push({...row,children:remaining});
+  }else if(other&&!attached&&row.pair.length===1&&row.pair[0]===other){
+   out.push({...row,children:[...row.children,childId]});attached=true;
+  }else out.push(row);
+ }
+ if(other&&!attached)out.push({pair:[other],children:[childId],since:0,end:null});
+ return out;
+}
+function marriageKeys(){
+ return new Set((archiveData?.pinIndices||[17,77,78,79,102,231]).map(i=>archiveData?.fams?.[i]).filter(Boolean).map(f=>gPair(f.pair)));
+}
+function fixFamilyYears(before,after,people){
+ const byPair=new Map(before.map(f=>[gPair(f.pair),f])),years=new Map(people.map(p=>[p.id,p.born.y])),fixed=marriageKeys();
+ const first=ids=>ids.reduce((year,id)=>{const y=years.get(id);return y&&(!year||y<year)?y:year},0);
+ return after.map(f=>{
+  const key=gPair(f.pair),was=byPair.get(key);
+  if(was===f||f.marriage||fixed.has(key)||f.since&&(!was||f.since!==first(was.children)))return f;
+  const since=first(f.children);
+  return f.since===since?f:{...f,since};
+ });
+}
+// Explicitly remember corrections, never infer a deletion from an incomplete file.
+// Adding a parent back or removing either profile retires that correction.
+function linkHistory(book,rows,aliases){
+ if(!rows?.length)return {};
+ const valid=new Set(book.people.map(p=>p.id)),live=new Set(),seen=new Set(),unlinked=[];
+ for(const f of book.fams)for(const c of f.children)for(const p of f.pair)live.add(p+'/'+c);
+ for(const pair of rows){
+  const [p,c]=pair.map(n=>aliases?.get(n)||n),key=p+'/'+c;
+  if(!valid.has(p)||!valid.has(c)||p===c||live.has(key)||seen.has(key))continue;
+  seen.add(key);unlinked.push([p,c]);
+ }
+ return unlinked.length?{unlinked}:{};
+}
+function correctedBook(book,removed){
+ if(!removed.length)return book;
+ let fams=book.fams;
+ for(const [p,c] of removed)fams=detachFamilyLink(fams,p,c);
+ const out={...book,fams:fixFamilyYears(book.fams,fams,book.people)};
+ return {...out,...linkHistory(out,[...(book.unlinked||[]),...removed])};
+}
+function linkEditor(id,expanded){
+ const parents=fatherMother(id),kids=children(id),married=spousesOf(id),count=parents.length+kids.length+married.length;
+ if(!count)return '';
+ const group=(ids,type,title)=>{
+  if(!ids.length)return '';
+  const marriage=type==='spouse',up=type==='parent';
+  return '<div class="edgeGroup"><h4>'+title+'</h4>'+
+    (marriage?'<p class="spouseHint">Если убрать брак, у общих детей останутся оба родителя.</p>':'')+
+    ids.map(n=>{
+     const p=person(n),name=esc(gTitle(p)),role=marriage?describe(id,n):p.sex==='U'?(up?'Родитель':'Ребёнок'):up?sex(n,'Отец','Мать'):sex(n,'Сын','Дочь');
+     const attrs=marriage?'data-spouse="'+n+'" data-owner="'+id+'"':'data-parent="'+(up?n:id)+'" data-child="'+(up?id:n)+'"';
+     const caption=marriage?'Убрать брак':'Убрать связь';
+     return '<div class="edgeRow">'+avatar(p,37)+'<div class="edgePerson"><b>'+name+'</b><small>'+role+' · '+yearText(p)+'</small></div>'+
+      '<button type="button" class="edgeToggle" '+attrs+' data-label="'+name+'" aria-label="'+(marriage?'Убрать брак с персоной ':'Убрать связь с персоной ')+name+'" aria-pressed="false">'+caption+'</button></div>';
+    }).join('')+'</div>';
+ };
+ return '<details id="familyEdges"'+(expanded?' open':'')+'><summary>'+ico('tree',19)+'<span>Семейные связи</span><em>'+count+'</em>'+ico('down',17)+'</summary>'+
+ '<p>При удалении связи профили и фотографии сохранятся.</p>'+group(married,'spouse','Супруги')+group(parents,'parent','Родители')+group(kids,'child','Дети')+'</details>';
+}
+function bindEdges(form){
+ const controls=[...form.querySelectorAll('.edgeToggle')],status=form.querySelector('.edgeStatus');
+ const selected=()=>controls.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.spouse?[+b.dataset.owner,+b.dataset.spouse,'spouse']:[+b.dataset.parent,+b.dataset.child]);
+ function show(){
+  const n=selected().length;
+  status.textContent=n?'Связей к удалению — '+n+'. Нажмите «Сохранить», чтобы применить.':'';
+  status.hidden=!n;
+ }
+ for(const b of controls)b.onclick=()=>{
+  const pending=b.getAttribute('aria-pressed')!=='true';
+  b.setAttribute('aria-pressed',String(pending));
+  b.closest('.edgeRow').classList.toggle('isPending',pending);
+  const marriage=!!b.dataset.spouse;
+  b.textContent=pending?'Вернуть':marriage?'Убрать брак':'Убрать связь';
+  b.setAttribute('aria-label',(pending?'Вернуть ':'Убрать ')+(marriage?'брак':'связь')+' с персоной '+b.dataset.label);
+  form.querySelector('.relError').hidden=true;show();
+ };
+ return selected;
+}
+
+function editProfile(id,expanded=false){
  const p=person(id);if(!p||!sessionKey)return;
  const field=(k,label,limit=160,placeholder='')=>'<label>'+label+'<input type="text" name="'+k+'" maxlength="'+limit+'" value="'+esc(p[k]||'')+'" placeholder="'+esc(placeholder)+'"></label>';
  const area=(k,label,val,rows,max)=>'<label>'+label+'<textarea name="'+k+'" rows="'+rows+'" maxlength="'+max+'">'+esc(val)+'</textarea></label>';
@@ -3412,6 +3702,7 @@ function editProfile(id){
  const body='<form id="profileEditor" class="relForm" autocomplete="off" method="dialog" novalidate>'+
   '<div class="relFor">'+avatar(p,48)+'<div><b>'+full(p)+'</b><small>'+yearText(p)+'</small></div></div>'+
   (!dbConn?'<p class="dateWarn">Хранилище браузера недоступно. Чтобы не потерять правки, до выхода сохраните файл через «Семейный архив».</p>':'')+
+  linkEditor(id,expanded)+
   field('first','Имя и отчество',120,'Имя')+field('surname','Фамилия',120)+
   editDates.html('b','Дата рождения',p.born)+
   '<small class="editTip">Можно указать год, месяц и год, день и месяц или оставить дату пустой.</small>'+
@@ -3424,9 +3715,10 @@ function editProfile(id){
   area('note','Биография и семейные записи',p.note||'',6,20000)+
   '<small class="editTip">'+(dbConn?'Правки сохранятся только в этом браузере.':'Изменения сохранятся до закрытия страницы.')+'</small>'+
   '<button type="button" id="deletePerson" aria-controls="personRemoval">'+ico('trash',18)+' Удалить персону</button>'+
-  '<div class="relFoot"><p class="relError" role="alert" hidden></p><div class="editActions"><button type="button" class="textBtn cancelEdit">Отмена</button><button type="submit" class="primary">'+ico('check',18)+' Сохранить</button></div></div></form>';
+  '<div class="relFoot"><p class="relError" role="alert" hidden></p><p class="edgeStatus" role="status" hidden></p><div class="editActions"><button type="button" class="textBtn cancelEdit">Отмена</button><button type="submit" class="primary">'+ico('check',18)+' Сохранить</button></div></div></form>';
  showPanel('editor','<div class="modalHead">'+iconsize('back','К профилю','cancelProfileEdit()')+'<h2>Редактирование</h2>'+iconsize('close','Закрыть','cancelProfileEdit()')+'</div>'+body,'Редактирование профиля');
  const form=$('#profileEditor'),el=k=>form.elements.namedItem(k),err=form.querySelector('.relError'),save=form.querySelector('[type=submit]');
+ const selectedLinks=bindEdges(form);
  const status=el('dead'),end=$('#deathEdit');
  let saving=false,dirty=false,confirmed='';
  const askRemoval=$('#deletePerson'),head=panel.querySelector('.modalHead h2');
@@ -3446,13 +3738,13 @@ function editProfile(id){
   if(saving||!sessionKey||!removal.hidden)return;
   editScroll=panel.scrollTop;
   const names=[p.first||p.given,p.surname].filter(Boolean).join(' ')||'Без имени';
-  const links=[['Родители',fatherMother(id)],['Супруги',partners(id)],['Дети',children(id)]]
+  const links=[['Родители',fatherMother(id)],['Супруги',spousesOf(id)],['Дети',children(id)]]
     .filter(([,ids])=>ids.length).map(([title,ids])=>title+' · '+ids.length).join(' &nbsp; ');
   removal.innerHTML='<div class="relFor">'+avatar(p,48)+'<div><b>'+esc(names)+'</b><small>'+yearText(p)+'</small>'+
    (links?'<small>'+links+'</small>':'')+'</div></div>'+
    '<h3 id="removalTitle">Удалить персону?</h3><div id="removalDetails">'+
    '<p>Карточка и все её родственные связи исчезнут из древа. Остальные люди останутся. Фотографии сохранятся в альбоме без отметок этого человека.</p>'+
-   (dirty?'<p>Несохранённые изменения в этой карточке пропадут.</p>':'')+
+   ((dirty||selectedLinks().length)?'<p>Несохранённые изменения в этой карточке пропадут.</p>':'')+
    '<p class="removeNotice">'+(dbConn?'Удаление сохранится в этом браузере.':'Удаление будет действовать до закрытия страницы.')+
    ' Для всей семьи удаление вступит в силу после публикации обновления администратором.</p></div>'+
    '<p role="alert" class="relError" id="personRemovalError" hidden></p>'+
@@ -3482,19 +3774,23 @@ function editProfile(id){
  form.cancelEdit=()=>{
   if(saving)return;
   if(!removal.hidden){cancelRemoval();return}
-  if(dirty&&!window.confirm('Отменить несохранённые изменения?'))return;
+  if((dirty||selectedLinks().length)&&!window.confirm('Отменить несохранённые изменения?'))return;
   drawProfile(id);
  };
  form.querySelector('.cancelEdit').onclick=form.cancelEdit;
  form.onsubmit=async e=>{
   e.preventDefault();if(saving||!removal.hidden||!sessionKey)return;
   try{
-   const updated=editCandidate(p,form);
-   if(sameEntry(p,updated)){drawProfile(id);return}
+   const removals=selectedLinks(),updated=dirty?editCandidate(p,form):p;
+   const changed=!sameEntry(p,updated);
+   if(!changed&&!removals.length){drawProfile(id);return}
+   const spouseCuts=removals.filter(r=>r[2]==='spouse').map(([a,b])=>({pair:[a,b],add:false}));
+   const next=correctedBook(editMarriages(model(),spouseCuts),removals.filter(r=>r.length===2));
+   const willKeep=(parent,child)=>!removals.some(([a,b])=>a===parent&&b===child);
    const issues=[];
    if(p.died&&!updated.died)issues.push('Из профиля будут убраны сведения о смерти.');
    if(updated.born.y&&updated.born.y!==p.born.y){
-    if(fatherMother(id).some(i=>person(i).born.y>=updated.born.y)||children(id).some(i=>person(i).born.y&&person(i).born.y<=updated.born.y))issues.push('Год рождения не согласуется с датами родителей или детей.');
+    if(fatherMother(id).some(i=>willKeep(i,id)&&person(i).born.y>=updated.born.y)||children(id).some(i=>willKeep(id,i)&&person(i).born.y&&person(i).born.y<=updated.born.y))issues.push('Год рождения не согласуется с датами родителей или детей.');
    }
    if(issues.length&&confirmed!==JSON.stringify(updated)){
     confirmed=JSON.stringify(updated);err.textContent=issues.join(' ')+' Для подтверждения ещё раз нажмите «Сохранить».';
@@ -3502,10 +3798,14 @@ function editProfile(id){
    }
    const edits={...p.edited};
    for(const [part,,keys] of editParts)if(editPartDiff(p,updated,keys))edits[part]=uid();
-   updated.edited=edits;
-   const people=PEOPLE.map(q=>q.id===id?updated:q);
+   if(changed)updated.edited=edits;
+   const people=changed?PEOPLE.map(q=>q.id===id?updated:q):PEOPLE.slice();
    saving=save.disabled=true;form.setAttribute('aria-busy','true');form.inert=true;
-   await commitFamily(people,updatedFamilies(PEOPLE,people,FAMS));
+   await commitFamily(people,updatedFamilies(PEOPLE,people,next.fams),next.unlinked,next.removedSpouses);
+   if(removals.length){
+    memory=null;
+    if(root)ancestorPath={subject:root,steps:pathSteps(root).filter(n=>fatherMother(n).length)};
+   }
    dirty=false;
   }catch(ex){
    err.textContent=ex.message||'Не удалось сохранить изменения.';err.hidden=false;
@@ -3513,7 +3813,7 @@ function editProfile(id){
    return;
   }finally{saving=save.disabled=false;form.removeAttribute('aria-busy');form.inert=false}
   refreshEdited(id);
-  toast(dbConn?'Профиль сохранён на этом устройстве':'Правки временные. Сохраните файл архива.');
+  toast(dbConn?(selectedLinks().length?'Связи обновлены на этом устройстве':'Профиль сохранён на этом устройстве'):'Правки временные. Сохраните файл архива.');
  };
 }
 function cancelProfileEdit(){$('#profileEditor')?.cancelEdit()}
@@ -3701,6 +4001,7 @@ function rebaseBook(oldBase,local,newBase){
   again=false;
   for(const [child,pair] of mine)for(const parent of pair){
    const p=by.get(parent),c=by.get(child);
+   if(samePair(pair,was.get(child)||[])&&!shared.get(child)?.includes(parent))continue;
    if(!badDates(parent,child))continue;
    for(const [q,k] of [[p,'born'],[p,'death'],[c,'born']]){
     if(!badDates(parent,child))break;
@@ -3719,7 +4020,8 @@ function rebaseBook(oldBase,local,newBase){
   return false;
  };
  const all=[...newBase.fams,...local.fams];
- const partnerKeys=new Set(all.filter(f=>f.pair.length===2).map(f=>pairKey(f.pair)));
+ const unionsToKeep=mergedMarriages(oldBase,local,newBase);
+ const partnerKeys=new Set([...unionsToKeep.keys(),...all.filter(f=>f.pair.length===2&&f.children.length).map(f=>pairKey(f.pair))]);
  for(const child of union(shared.keys(),mine.keys())){
   const before=was.get(child)||[],own=mine.get(child)||[],next=shared.get(child)||[];
   if(samePair(own,next)||samePair(next,before))continue;
@@ -3760,23 +4062,25 @@ function rebaseBook(oldBase,local,newBase){
  const previous=new Map(oldBase.fams.map(f=>[pairKey(f.pair),f]));
  const earliest=(ids,map)=>ids.reduce((min,id)=>{const y=map.get(id)?.born.y;return y&&(!min||y<min)?y:min},0);
  const fams=[],used=new Set();
- const basicCount=newBase.fams.length;
- for(const [pos,f] of all.entries()){
-  const key=pairKey(f.pair);
+ const pinned=marriageKeys();
+ for(const candidate of all){
+  const key=pairKey(candidate.pair);
   if(used.has(key))continue;
-  const group=roster.get(key);
-  if(!group){
-   if(f.children.length||f.pair.length<2||pos>=basicCount&&previous.has(key))continue;
-   if(reaches(f.pair[0],f.pair[1])||reaches(f.pair[1],f.pair[0])){related(f.pair[0]);continue}
-  }
+  const group=roster.get(key),marriage=unionsToKeep.get(key);
+  if(!group&&!marriage)continue;
+  const f=marriage||candidate;
+  if(!group&&(reaches(f.pair[0],f.pair[1])||reaches(f.pair[1],f.pair[0]))){related(f.pair[0]);continue}
   used.add(key);
   const kids=group?.children||[];
   const children=union(f.children.filter(i=>kids.includes(i)),kids);
+  if(f.pair.length===2&&!marriage){
+   fams.push(parentsOnly(f.pair,children,by));continue;
+  }
   const g={...f,pair:[...f.pair],children};
-  const source=pos<basicCount?n:l;
+  const source=newBase.fams.includes(f)?n:l;
   const first=earliest(f.children,source);
   const byBirth=earliest(children,by);
-  if(!f.marriage&&first!==byBirth&&(!f.since||f.since===first)){
+  if(!f.marriage&&!pinned.has(key)&&first!==byBirth&&(!f.since||f.since===first)){
    // A supplied year may coincide with a birth. If the local editor kept
    // that year despite the changed birthday, preserve it here as well.
    const original=previous.get(key);
@@ -3830,7 +4134,9 @@ function rebaseBook(oldBase,local,newBase){
   if(m!==s&&m!==old&&s!==old)notePhoto(localPic.get(m)||sharedPic.get(s),id,'portrait');
   if(img?.people.includes(id))img.main.push(id);
  }
- return {out:{people,fams,pics},conflicts};
+ const corrections=[...(local.unlinked||[]),...(newBase.unlinked||[])];
+ const removedMarriages=[...(local.removedSpouses||[]),...(newBase.removedSpouses||[])];
+ return {out:{people,fams,pics,...linkHistory({people,fams},corrections),...spouseHistory({people,fams},removedMarriages)},conflicts};
 }
 ;
 let sharedState=null,releaseStatus='',checkingFamily=false;
@@ -3957,7 +4263,7 @@ async function checkShared(){
 }
 function communityBlock(){
  const state=sharedState,n=localIssues(state,model()).length;
- return '<section class="edBlock"><div class="edKicker">Древо 0.8.2</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
+ return '<section class="edBlock"><div class="edKicker">Древо 0.8.4</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
  (publication.online()?esc(releaseStatus||'При каждом входе проверяем обновления.'):'В отдельном HTML-файле нет автоматических обновлений. Для общей версии откройте сайт семьи.')+'</p>'+
  (n?'<button class="assign edAlert" onclick="viewIssues()">Сравнить расхождения · '+n+'</button>':'')+
  (publication.online()?'<button class="assign" id="checkShared" onclick="checkShared()">Проверить обновления</button>':'')+
@@ -4012,7 +4318,7 @@ function editionSummary(book,base){
  const before=new Map(base.people.map(p=>[p.id,p])),pics=new Map(base.pics.map(p=>[p.id,p]));
  const fresh=book.people.filter(p=>!before.has(p.id)).length;
  const edited=book.people.filter(p=>before.has(p.id)&&editParts.some(([,,list])=>editPartDiff(before.get(p.id),p,list))).length;
- const links=rows=>new Set(rows.flatMap(f=>f.children.flatMap(c=>f.pair.map(p=>p+'-'+c))));
+ const links=rows=>new Set(rows.flatMap(f=>[...(isSpousal(f)?['spouse:'+gPair(f.pair)]:[]),...f.children.flatMap(c=>f.pair.map(p=>p+'-'+c))]));
  const old=links(base.fams),live=links(book.fams);
  const changed=[...live].filter(k=>!old.has(k)).length+[...old].filter(k=>!live.has(k)).length;
  let added=0,tags=0;
@@ -4458,7 +4764,8 @@ function gFold(book,aliases,original=null){
  for(const im of book.pics)for(const n of im.main)if(!aliases.has(n))chosen.set(n,im.id);
  for(const im of book.pics)for(const n of im.main)if(!chosen.has(map(n)))chosen.set(map(n),im.id);
  const pics=book.pics.map(im=>({...im,people:gSet(im.people.map(map)),main:gSet(im.main.map(map)).filter(n=>chosen.get(n)===im.id)}));
- return {...book,people,fams,pics};
+ const {unlinked,removedSpouses,...rest}=book;
+ return {...rest,people,fams,pics,...linkHistory({people,fams},unlinked,aliases),...spouseHistory({people,fams},removedSpouses,aliases)};
 }
 function gRebase(old,local,next){return mergeRemovals(old,local,next)}
 function mergeLive(old,local,next){
@@ -4592,6 +4899,7 @@ function gPlan(doc,current){
   if(fields.length||!prior||record.uid!==prior.uid||record.ref!==prior.ref)records.set(id,record);
   if(fields.length)edits.push({id,p,incoming,fields});
  }
+ const blockedMarriages=new Set((folded.removedSpouses||[]).map(gPair));
  const fams=[],parents=new Map(),couples=new Set();
  for(const f of folded.fams){if(f.pair.length===2)couples.add(gPair(f.pair));for(const c of f.children)parents.set(c,f.pair)}
  const links=[],disputes=[],choices=new Set(),knownCouples=new Map(folded.fams.map(f=>[gPair(f.pair),f]));
@@ -4607,20 +4915,22 @@ function gPlan(doc,current){
    if(!c||pair.includes(c))continue;
    const was=parents.get(c)||[];
    if(pair.every(i=>was.includes(i)))continue;
-   const conflict=!was.every(i=>pair.includes(i));
+   const conflict=!was.every(i=>pair.includes(i))||(folded.unlinked||[]).some(([p,k])=>k===c&&pair.includes(p));
    const item={id:c,pair,was,fid:f.id,conflict,selected:!conflict};
    if(choices.has(c)){warnings.push('Несколько родительских семей для '+ref+'. Сохранён первый вариант.');continue}
    choices.add(c);kids.push(item);
    (conflict?disputes:links).push(item);
   }
-  const couple=pair.length===2&&!couples.has(key);
+  const parentOnly=blockedMarriages.has(key);
+  if(parentOnly)warnings.push(f.id+' · ранее убранная супружеская связь пропущена. При необходимости добавьте её в профиле.');
+  const couple=pair.length===2&&!couples.has(key)&&!parentOnly;
   if(couple)couples.add(key);
-  const marriage=f.marriage?gDate(f.marriage):null,end=f.divorce?gDate(f.divorce):null;
+  const marriage=!parentOnly&&f.marriage?gDate(f.marriage):null,end=!parentOnly&&f.divorce?gDate(f.divorce):null;
   const hasDate=!!(marriage?.y||end?.y);
   if(hasDate&&!couple&&existing&&((marriage?.y&&existing.since&&existing.since!==marriage.y)||(end?.y&&existing.end?.y&&end.y!==existing.end.y))){
    warnings.push(f.id+' · уточните дату брака или развода. В приложении оставлена прежняя дата.');
   }
-  fams.push({key,pair,kids,couple,marriage,end,record:f.id,existing});
+  fams.push({key,pair,kids,couple,marriage,end,record:f.id,existing,parentOnly});
  }
  const missingPhotos=gSet(doc.people.flatMap(x=>x.files.map(f=>f.name)).filter(n=>n&&/\.(?:jpe?g|webp|png|heic|gif|bmp|tiff?)$/i.test(n)&&!archiveData.gedPhotoNames?.includes(n.toLowerCase())));
  return {doc,folded,lookup,records,warnings,merges,oldIds,add,edits,matched,fams,links,disputes,ambiguous,missingPhotos};
@@ -4653,7 +4963,7 @@ function gApply(plan){
   const kids=f.kids.filter(r=>r.selected);
   let dest=roster.get(f.key);
   if(!dest&&(kids.length||f.couple)){
-   dest={pair:f.pair.slice(),children:[],end:null,since:0};
+   dest={pair:f.pair.slice(),children:[],end:null,since:0,...(f.parentOnly?{coParents:true}:{})};
    roster.set(f.key,dest);fams.push(dest);
    if(f.pair.length===2)paired++;
   }
@@ -4670,7 +4980,7 @@ function gApply(plan){
   if(!dest.since&&dest.children.length&&kids.length)dest.since=dest.children.reduce((v,id)=>{const year=lookup.get(id).born.y;return year&&(!v||year<v)?year:v},0);
  }
  const clean=updatedFamilies(folded.people,people,fams.filter(f=>f.pair.length===2||f.children.length));
- const out={people,fams:clean,pics:folded.pics,...removalInfo(folded)};
+ const out={people,fams:clean,pics:folded.pics,...removalInfo({...folded,people,fams:clean})};
  validateBook(out);
  if(!gComplete(out,archiveData))throw Error('Обнаружены пропуски исходных профилей. Изменения отменены.');
  return {out,fields,changed,linked,paired,unions,hasChanges:!!(changed||linked||paired||unions||plan.merges.length||add.length)};
@@ -4781,7 +5091,7 @@ function gedReview(signer,plan,name,version,shared){
    const next={...sharedState,conflicts:localIssues(sharedState,out)};
    await persist(out,next);
    if(!sessionKey)return;
-   sharedState=next;updatePeople(out.people,out.fams);
+   sharedState=next;removalState=removalInfo(out);updatePeople(out.people,out.fams);
    initAlbum(out.pics);refreshIssueBadge();panel.inert=false;allTree();
    adminDashboard(signer,'Импорт завершён. В древе '+humans(out.people.length)+'. Добавлено карточек — '+add.length+', изменено — '+changed+', объединено — '+merges.length+'. '+(dbConn?'':'Сохраните ZIP до закрытия окна. ')+'Для публикации подготовьте ZIP ниже.');
   }catch(e){error.textContent=e.message||'Сохранить данные не удалось.';error.hidden=false}
@@ -4792,7 +5102,7 @@ function gedReview(signer,plan,name,version,shared){
 function adminDashboard(signer,importInfo=""){
  const book=model(),n=localIssues(sharedState,book).length;
  showPanel('settings',hdr('Администратор','openManage()')+
- '<div class="pBody edPanel"><div class="edKicker">Древо 0.8.2</div><h3>Новый выпуск</h3>'+
+ '<div class="pBody edPanel"><div class="edKicker">Древо 0.8.4</div><h3>Новый выпуск</h3>'+
   gedAdminBlock(importInfo)+
  '<p>'+(sharedState.revision?'Изменения с '+editionTime(sharedState.revision):'Изменения с первой версии архива')+'</p>'+editionSummary(book,sharedState.base)+
  '<p>В этом выпуске '+humans(book.people.length)+' и '+book.pics.length+' фото. Все ваши локальные изменения станут видны родным после публикации.</p>'+
@@ -4823,11 +5133,11 @@ function adminDashboard(signer,importInfo=""){
    const {entries,header}=await publication.files(book,signer,sessionKey,sharedState.revision);
    if(!button.isConnected||!sessionKey)return;
    const zip=zipRelease(entries);
-   const name='Drevo-data-0.8.2-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
+   const name='Drevo-data-0.8.4-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
    showPanel('settings',hdr('Администратор','openManage()')+
     '<div class="pBody edPanel"><div class="edMedal">'+ico('check',28)+'</div><h3>Обновление готово</h3><p>'+editionTime(header.revision)+' · '+(zip.size/1048576).toLocaleString('ru-RU',{maximumFractionDigits:2})+' МБ</p>'+
     '<button class="primary switchMe" id="downloadRelease">Скачать ZIP</button><h3>Как опубликовать</h3>'+
-    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.8.2 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
+    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.8.4 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
     '<p>После публикации откройте сайт и нажмите «Проверить обновления». Родные получат выпуск при следующем входе с интернетом.</p><button class="assign" onclick="openManage()">К семейному архиву</button></div>','Обновление готово');
    $('#downloadRelease').onclick=()=>exportHandle(zip,name);
   }catch(e){error.textContent=e.message||'Не удалось собрать выпуск. Проверьте память устройства.';error.hidden=false}
@@ -5012,7 +5322,11 @@ const treeImage08=(()=>{
    const [a,b]=cp;
    let y;
    if(!b||a.stack){const end=b||a;y=end.y+end.h/2}
-   else{
+   else if(!isSpousal(e.fam)){
+    if(!runs.length)continue;
+    y=a.y+a.h/2+(e.track||1)*(narrow?17:13);
+    edges.push({points:[a.x,a.y+a.h/2,a.x,y,b.x,y,b.x,b.y+b.h/2]});
+   }else{
     y=a.y+(e.track?a.h/2+e.track*(narrow?17:13):0);
     edges.push({points:[a.x,a.y,a.x,y,b.x,y,b.x,b.y],dash:e.fam.end&&(!year||year>=e.fam.end.y)});
     dots.push({x,y,diamond:true});
@@ -5215,7 +5529,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)offerEditi
 
 <script id="yuch-pwa-loader">
 (()=>{
- const VERSION="drevo-0.8.2", REQUIRED=["./index.html","./album.bin","./family.json"];
+ const VERSION="drevo-0.8.4", REQUIRED=["./index.html","./album.bin","./family.json"];
  const set=(state,text)=>{document.documentElement.dataset.yuchOffline=state;document.documentElement.dataset.yuchOfflineDetail=text;};
  const workerVersion=controller=>new Promise(resolve=>{if(!controller)return resolve(null);const ch=new MessageChannel();const timeout=setTimeout(()=>{ch.port1.close();resolve(null);},1000);ch.port1.onmessage=e=>{clearTimeout(timeout);ch.port1.close();resolve(e.data);};try{controller.postMessage('YUCH_VERSION',[ch.port2]);}catch(e){clearTimeout(timeout);resolve(null);}});
  async function verify(reg){

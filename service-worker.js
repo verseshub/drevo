@@ -1,12 +1,12 @@
 /* Studio Yuch PWA protocol 4: network-first navigation, scoped cache, exact build handshake. */
 const YUCH_SW_PROTOCOL=4;
-const VERSION="drevo-0.8.2";
+const VERSION="drevo-0.8.4";
 const PREFIX='yuch:'+self.registration.scope+':';
 const CACHE=PREFIX+VERSION;
 const DOC=new URL('index.html',self.registration.scope).href;
 const ROOT=new URL('./',self.registration.scope).href;
 const REQUIRED=["./index.html","./album.bin","./family.json"];
-const OPTIONAL=["./yuch-icons/drevo-0.8.2/icon-192.png","./icon-192.png","./yuch-icons/drevo-0.8.2/icon-512.png","./icon-512.png","./yuch-icons/drevo-0.8.2/apple-touch-icon.png","./apple-touch-icon.png","./yuch-icons/drevo-0.8.2/favicon-32.png","./favicon-32.png","./yuch-icons/drevo-0.8.2/favicon-16.png","./favicon-16.png","./yuch-icons/drevo-0.8.2/favicon.ico","./favicon.ico","./yuch-icons/drevo-0.8.2/icon-maskable.png","./icon-maskable.png","./manifest.webmanifest"];
+const OPTIONAL=["./yuch-icons/drevo-0.8.4/icon-192.png","./icon-192.png","./yuch-icons/drevo-0.8.4/icon-512.png","./icon-512.png","./yuch-icons/drevo-0.8.4/apple-touch-icon.png","./apple-touch-icon.png","./yuch-icons/drevo-0.8.4/favicon-32.png","./favicon-32.png","./yuch-icons/drevo-0.8.4/favicon-16.png","./favicon-16.png","./yuch-icons/drevo-0.8.4/favicon.ico","./favicon.ico","./yuch-icons/drevo-0.8.4/icon-maskable.png","./icon-maskable.png","./manifest.webmanifest"];
 const absolute=p=>new URL(p,self.registration.scope).href;
 const NAV_TIMEOUT=1500;
 const network=async request=>{
