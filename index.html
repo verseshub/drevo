@@ -1307,7 +1307,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 </style>
-<meta name="yuch-version" content="drevo-0.9.4">
+<meta name="yuch-version" content="drevo-0.9.5">
 <meta name="theme-color" content="#132b30"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Древо">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png"><link rel="shortcut icon" href="./favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -2188,12 +2188,39 @@ function yearInfo(){
  showPanel('explainer',hdr('Машина времени')+'<div class="pBody"><p>На схеме остаются все, кто жил хотя бы часть выбранного года. Указан возраст на 31 декабря, а в год смерти — на день смерти. Для текущего года возраст рассчитан на сегодня.</p><p>Знак ≈ означает, что известен только год рождения или смерти. При неизвестном годе рождения профиль не попадает в этот режим. Если смерть отмечена без года, учитываем только год рождения. При отсутствии сведений о смерти показ ограничен 120 годами от рождения.</p><p>Связи показывают родство по семейным записям. Если год брака неизвестен, линия между родителями появляется с рождением первого ребёнка в этой ветви.</p><p>Нажмите на год, чтобы выбрать его из списка. Кнопка воспроизведения запускает ход времени.</p></div>','Машина времени');
 }
 function normal(s){return s.trim().toLowerCase().split('ё').join('е').replace(/[-()]/g,' ')}
+// first and raw GEDCOM aliases may include a patronymic. Even given can be
+// the whole line on older profiles without a surname. Index the name only.
+function searchGiven(p){
+ if(p.unnamed)return '';
+ const words=String(p.given||p.first||'').trim().split('(')[0].trim().split(/\s+/);
+ const i=words.length>1&&/^(рав|раби|рабби|бат|сын|дочь|bat|брат|раввин)$/i.test(words[0])?1:0;
+ return normal(words[i]||'');
+}
 function queryPeople(s,filter='Все'){
  const parts=normal(s).split(/\s+/).filter(Boolean);
- return PEOPLE.filter(p=>{
-  let str=normal([p.first,p.surname,p.maiden,p.born.y||'',p.died?.y||'',p.city,p.job,...(p.gedNames||[]),'№'+p.id,'I'+p.id].join(' '));
-  return parts.every(t=>str.includes(t))&&(filter==='Все'||(filter==='С фото'?!!getPortrait(p.id):filter==='Живущие'?!p.died&&!!p.born.y&&today().y-p.born.y<=120:(!!p.died||!p.born.y)));
- }).sort((p,q)=>Number(!!p.unnamed)-Number(!!q.unnamed)||Number(!p.surname)-Number(!q.surname)||p.surname.localeCompare(q.surname,'ru')||p.given.localeCompare(q.given,'ru')||p.born.y-q.born.y);
+ const ranked=[];
+ const quality=(value,t)=>value===t?0:value.startsWith(t)?1:value.includes(t)?2:Infinity;
+ for(const p of PEOPLE){
+  if(filter!=='Все'&&!(filter==='С фото'?!!getPortrait(p.id):filter==='Живущие'?!p.died&&!!p.born.y&&today().y-p.born.y<=120:(!!p.died||!p.born.y)))continue;
+  let rank=0;
+  if(parts.length){
+   const given=searchGiven(p),surname=normal(p.surname||''),maiden=normal(p.maiden||'');
+   for(const t of parts){
+    // Dates and explicit profile IDs narrow a query without changing name order.
+    if(/^(?:№|i)\d+$/.test(t)){
+     if(String(p.id).startsWith(t.slice(1)))continue;
+     rank=Infinity;break;
+    }
+    if(/^\d+$/.test(t)&&(String(p.born.y||'').includes(t)||String(p.died?.y||'').includes(t)))continue;
+    const score=Math.min(quality(given,t),3+quality(surname,t),6+quality(maiden,t));
+    if(!Number.isFinite(score)){rank=Infinity;break}
+    rank+=score;
+   }
+  }
+  if(Number.isFinite(rank))ranked.push({p,rank});
+ }
+ ranked.sort(({p,rank},{p:q,rank:r})=>rank-r||Number(!!p.unnamed)-Number(!!q.unnamed)||Number(!p.surname)-Number(!q.surname)||p.surname.localeCompare(q.surname,'ru')||p.given.localeCompare(q.given,'ru')||p.born.y-q.born.y);
+ return ranked.map(row=>row.p);
 }
 function displayName(p){return (p.first.length>p.given.length&&!p.unnamed?esc(p.first.slice(p.given.length).trim())+' · ':'')+(p.maiden?esc(p.maiden)+' · ':'')+yearText(p)}
 function searchBox(q,method){
@@ -3666,9 +3693,21 @@ function frameParents(id,parents,wasZoom=0,moveFocus=false){
   }
   document.addEventListener('input',e=>{
     if(!e.target.matches('.tagSearch'))return;
-    const ids=new Set(queryPeople(e.target.value).map(p=>p.id));
-    for(const label of modal.querySelectorAll('.albTag'))label.hidden=!ids.has(+label.querySelector('input').dataset.albId);
-    modal.querySelector('.albTags').scrollTop=0;
+    const list=modal.querySelector('.albTags'),items=new Map();
+    for(const label of list.querySelectorAll('.albTag')){
+      items.set(+label.querySelector('input').dataset.albId,label);
+      label.hidden=true;
+    }
+    const matches=queryPeople(e.target.value);
+    if(!e.target.value.trim())matches.sort((a,b)=>Number(tagged.has(b.id))-Number(tagged.has(a.id)));
+    // Move the existing labels so their checkboxes survive filtering and sorting.
+    const shown=document.createDocumentFragment();
+    for(const p of matches){
+      const label=items.get(p.id);
+      if(label){label.hidden=false;shown.appendChild(label)}
+    }
+    list.appendChild(shown);
+    list.scrollTop=0;
   });
   function openPhoto(item,scope){
     current=item; rail=scope;if(activeUrl){URL.revokeObjectURL(activeUrl);activeUrl=null}
@@ -4600,7 +4639,7 @@ async function checkShared(){
 }
 function communityBlock(){
  const state=sharedState,n=localIssues(state,model()).length;
- return '<section class="edBlock"><div class="edKicker">Древо 0.9.4</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
+ return '<section class="edBlock"><div class="edKicker">Древо 0.9.5</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
  (publication.online()?esc(releaseStatus||'При каждом входе проверяем обновления.'):'В отдельном HTML-файле нет автоматических обновлений. Для общей версии откройте сайт семьи.')+'</p>'+
  (n?'<button class="assign edAlert" onclick="viewIssues()">Сравнить расхождения · '+n+'</button>':'')+
  (publication.online()?'<button class="assign" id="checkShared" onclick="checkShared()">Проверить обновления</button>':'')+
@@ -5439,7 +5478,7 @@ function gedReview(signer,plan,name,version,shared){
 function adminDashboard(signer,importInfo=""){
  const book=model(),n=localIssues(sharedState,book).length;
  showPanel('settings',hdr('Администратор','openManage()')+
- '<div class="pBody edPanel"><div class="edKicker">Древо 0.9.4</div>'+(importInfo?'<div class="gedOK" role="status">'+esc(importInfo)+'</div>':'')+'<button type="button" class="assign" id="adminGuide">'+ico('book',19)+'Руководство администратора</button>'+drevoSync.tools()+missingPhotoPanel()+'<h3>Новый выпуск</h3>'+
+ '<div class="pBody edPanel"><div class="edKicker">Древо 0.9.5</div>'+(importInfo?'<div class="gedOK" role="status">'+esc(importInfo)+'</div>':'')+'<button type="button" class="assign" id="adminGuide">'+ico('book',19)+'Руководство администратора</button>'+drevoSync.tools()+missingPhotoPanel()+'<h3>Новый выпуск</h3>'+
   gedAdminBlock('')+
  '<p>'+(sharedState.revision?'Изменения с '+editionTime(sharedState.revision):'Изменения с первой версии архива')+'</p>'+editionSummary(book,sharedState.base)+
  '<p>В этом выпуске '+humans(book.people.length)+' и '+book.pics.length+' фото. В ZIP войдут все ваши местные изменения. Для утверждения отдельной правки откройте входящие на семейном сайте.</p>'+
@@ -5473,11 +5512,11 @@ function adminDashboard(signer,importInfo=""){
    const {entries,header}=await publication.files(book,signer,sessionKey,sharedState.revision);
    if(!button.isConnected||!sessionKey)return;
    const zip=zipRelease(entries);
-   const name='Drevo-data-0.9.4-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
+   const name='Drevo-data-0.9.5-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
    showPanel('settings',hdr('Администратор','openManage()')+
     '<div class="pBody edPanel"><div class="edMedal">'+ico('check',28)+'</div><h3>Обновление готово</h3><p>'+editionTime(header.revision)+' · '+(zip.size/1048576).toLocaleString('ru-RU',{maximumFractionDigits:2})+' МБ</p>'+
     '<button class="primary switchMe" id="downloadRelease">Скачать ZIP</button><h3>Как опубликовать</h3>'+
-    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.9.4 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
+    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.9.5 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
     '<p>После публикации откройте сайт и нажмите «Проверить обновления». Родные получат выпуск при следующем входе с интернетом.</p><button class="assign" onclick="openManage()">К семейному архиву</button></div>','Обновление готово');
    $('#downloadRelease').onclick=()=>exportHandle(zip,name);
   }catch(e){error.textContent=e.message||'Не удалось собрать выпуск. Проверьте память устройства.';error.hidden=false}
@@ -6648,7 +6687,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)offerEditi
 
 <script id="yuch-pwa-loader">
 (()=>{
- const VERSION="drevo-0.9.4", REQUIRED=["./index.html","./album.bin","./family.json"];
+ const VERSION="drevo-0.9.5", REQUIRED=["./index.html","./album.bin","./family.json"];
  const set=(state,text)=>{document.documentElement.dataset.yuchOffline=state;document.documentElement.dataset.yuchOfflineDetail=text;};
  const workerVersion=controller=>new Promise(resolve=>{if(!controller)return resolve(null);const ch=new MessageChannel();const timeout=setTimeout(()=>{ch.port1.close();resolve(null);},1000);ch.port1.onmessage=e=>{clearTimeout(timeout);ch.port1.close();resolve(e.data);};try{controller.postMessage('YUCH_VERSION',[ch.port2]);}catch(e){clearTimeout(timeout);resolve(null);}});
  async function verify(reg){
