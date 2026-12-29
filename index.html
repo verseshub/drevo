@@ -1142,7 +1142,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 
-<meta name="yuch-version" content="drevo-0.8.4">
+<meta name="yuch-version" content="drevo-0.9.0">
 <meta name="theme-color" content="#132b30"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Древо">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png"><link rel="shortcut icon" href="./favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -1201,6 +1201,47 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #familyEdges .spouseHint{font-size:12.5px;line-height:1.4;color:var(--bark);margin:8px 0 4px}
 #familyEdges .edgeGroup+.edgeGroup{margin-top:3px}
 @media(max-width:400px){#familyEdges summary{gap:6px;font-size:14px}#panel .relLaunch button{min-height:48px}}
+</style>
+<style>
+.syncProfile label,.syncProfile small,.inboxItem small,.inboxItem b,.sDiff small,.sFlag{display:block}
+.syncProfile label{font-size:14px;font-weight:600;margin:14px 0 7px}
+.authorLine{display:flex;gap:7px;align-items:stretch}
+.authorLine input{border:1px solid #c9b897;border-radius:11px;background:#fffdf7;width:100%;min-width:0;flex:1;font-size:16px;height:45px;padding:10px}
+.authorLine button{font:600 13px Inter,system-ui;padding:0 12px;border-radius:11px;background:#234f43;color:#fff}
+.syncProfile small,#syncNameInfo{font-size:12px;line-height:1.5;color:#696554;margin-top:8px}
+#syncStatus:empty,#syncNameInfo:empty,.syncWork:empty{display:none}
+#panel .edPanel #syncStatus{font-size:13px;margin:.8em 0 0;color:#65563f}
+#panel .edPanel #syncInbox,.inbox09 .assign,#panel .edPanel #yesPublish{width:100%;padding-inline:12px;white-space:normal}
+#syncCount{font:600 13px/1.55 Inter,system-ui;min-width:24px;border-radius:20px;color:#21463a;background:#f6e0a9;padding:1px 7px;display:inline-flex;justify-content:center}
+.syncTop{display:flex;gap:12px;justify-content:space-between;align-items:center;margin:12px 0 8px}
+#panel .syncTop h3{margin:0;font-size:24px}
+.sLink{font-size:14px;font-weight:600;color:#316859;min-height:42px}
+.inboxItem{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:#fffcf4;border-radius:13px;border:1px solid #d8c9ac;padding:14px 13px;margin:10px 0}
+.inboxItem span{min-width:0;overflow-wrap:anywhere}
+.inboxItem b{font:600 15px/1.4 Inter,system-ui;color:#203f36}
+.inboxItem small{font-size:12px;color:#74614c;margin-top:4px;line-height:1.45}
+.inboxItem svg{color:#8a6a39}
+.inboxItem:hover,.sLink:hover{background:#eaf0e4}
+.syncPane{overflow-wrap:anywhere}
+.syncHost{font-weight:600;color:var(--green)}
+#panel .syncPane .syncWork{border-radius:12px;margin-top:14px;padding:12px 14px;background:#e2ecdf;color:#174636}
+.syncEmpty{text-align:center;padding:26px 12px;margin:22px 0;border-radius:14px;background:#e9efdf;color:#244b40}
+.syncEmpty p{margin-bottom:0}
+.sDiff{border:1px solid #d6c9ad;background:#fffcf4;border-radius:13px;margin:14px 0;overflow:hidden}
+.sDiff h4{font:600 15px/1.45 Inter,system-ui;margin:0;padding:12px 15px;background:#f2eadb;overflow-wrap:anywhere}
+.sDiff img{display:block;max-width:100%;max-height:330px;margin:auto;object-fit:contain}
+.sDiff>div{white-space:pre-line;padding:12px 15px;line-height:1.5;font-size:15px;color:#514d43}
+.sDiff .sAfter{background:#e5f0e5;color:#163f34}
+.sDiff small{color:#746654;font-size:12px;margin-bottom:5px;font-weight:500}
+.sDiff .sAfter small{color:#3d6b56}
+.sConflict .sAfter,.sConflict .sFlag{color:#883b27;background:#fae5d8}
+.sFlag{font-size:13px;padding:9px 15px;color:var(--muted)}
+.sTwo{display:flex;gap:11px;margin-top:10px}
+.sTwo button{flex:1;min-width:0}
+#declineOne{color:#883b27}
+.sMine{margin:15px 0}
+.sMine summary{cursor:pointer;font-weight:600;line-height:1.5;font-size:15px;padding:6px 0}
+
 </style>
 </head>
 <body class="locked">
@@ -1432,21 +1473,23 @@ function openLocal(){
   }catch{reject(Error('Нет доступа к памяти'))}
  });
 }
-async function persist(data,shared=sharedState){
+async function persist(data,shared=sharedState,propose=true){
  if(!sessionKey)throw Error('Войдите в семейный архив.');
  if(writePending)throw Error('Дождитесь окончания сохранения.');
  writePending=true;
  try{
   if(!dbConn){toast('Изменения только на время просмотра. Сохраните файл архива.');return}
+  const proposals=propose&&drevoSync.active()?await drevoSync.prepare(model(),data):[];
   const sealed=await seal(withShared(data,shared),'local');
   await new Promise((resolve,reject)=>{
    const tr=dbConn.transaction('snapshots','readwrite'),tbl=tr.objectStore('snapshots'),q=tbl.get('current');
    let stale=false;
    q.onsuccess=()=>{
     if((q.result?.v||0)!==rev){stale=true;tr.abort();return}
+    for(const [id,row] of proposals)tbl.add(row,id);
     tbl.put({v:rev+1,box:sealed},'current');
    };
-   tr.oncomplete=()=>{rev++;resolve()};
+   tr.oncomplete=()=>{rev++;if(proposals.length)drevoSync.schedule();resolve()};
    tr.onabort=()=>reject(Error(stale?'Архив изменился в другой вкладке. Откройте приложение заново.':'Изменения не сохранены. Проверьте свободное место.'));
   });
  }finally{writePending=false}
@@ -1803,7 +1846,7 @@ async function acceptAdditions(){
    d=withoutPeople(d,removals);validateBook(d);
   }
   const next={...sharedState,conflicts:pendingMerge.fromRelease?[]:localIssues(sharedState,d)};
-  panel.inert=true;await persist(d,next);removalState=removalInfo(d);sharedState=next;refreshIssueBadge();updatePeople(d.people,d.fams);
+  panel.inert=true;await persist(d,next,false);removalState=removalInfo(d);sharedState=next;refreshIssueBadge();updatePeople(d.people,d.fams);
   initAlbum(d.pics);pendingMerge=null;closePanel();allTree();toast(dbConn?'Изменения сохранены':'Правки временные. Сохраните файл архива.');
  }catch(e){error.textContent=e.message;error.hidden=false}
  finally{panel.inert=false}
@@ -1815,7 +1858,8 @@ function importNotes(){
 }
 function openManage(){
  pendingMerge=null;
- showPanel('settings',hdr('Семейный архив')+'<div class="pBody"><div class="summaryBox"><b>'+humans(PEOPLE.length)+'</b><span>'+photoRecords().length+' фото</span></div>'+communityBlock()+'<p>'+(dbConn?'Ваши правки хранятся в этом браузере по этому адресу. Если одно и то же поле исправили по-разному, останется ваш вариант. Перед очисткой данных сохраните архив.':'В этом браузере недоступна запись на устройство. Перед выходом обязательно сохраните файл.')+'</p>'+importNotes()+'<h3>Копия и перенос</h3><p>Чтобы передать свои изменения, отправьте файл .drevo администратору семьи. При открытии файла можно выбрать, какие правки принять.</p><button class="primary switchMe" id="exportBook" onclick="exportBook()">Сохранить файл архива</button><p>В файле будут профили, связи, отметки и новые фото. Снимки из исходного альбома уже есть в приложении.</p><button class="assign" onclick="document.getElementById(\'backupInput\').click()">Принять дополнения и правки</button><input type="file" hidden id="backupInput" onchange="importBook(this)">'+deviceEntry.controls()+'</div>','Семейный архив');
+ showPanel('settings',hdr('Семейный архив')+'<div class="pBody"><div class="summaryBox"><b>'+humans(PEOPLE.length)+'</b><span>'+photoRecords().length+' фото</span></div>'+communityBlock()+drevoSync.account()+'<p>'+(dbConn?'Ваши правки хранятся в этом браузере по этому адресу. Если одно и то же поле исправили по-разному, останется ваш вариант. Перед очисткой данных сохраните архив.':'В этом браузере недоступна запись на устройство. Перед выходом обязательно сохраните файл.')+'</p>'+importNotes()+'<h3>Копия и перенос</h3><p>'+(drevoSync.active()?'Файл .drevo пригодится для резервной копии, переноса на другое устройство и передачи ранних правок.':'Сохраните .drevo для переноса или передачи изменений администратору семьи.')+'</p><button class="primary switchMe" id="exportBook" onclick="exportBook()">Сохранить файл архива</button><p>В файле будут профили, связи, отметки и новые фото. Снимки из исходного альбома уже есть в приложении.</p><button class="assign" onclick="document.getElementById(\'backupInput\').click()">Принять дополнения и правки</button><input type="file" hidden id="backupInput" onchange="importBook(this)">'+deviceEntry.controls()+'</div>','Семейный архив');
+ drevoSync.authorForm();
 }
 async function login(pass){
  if(!globalThis.crypto?.subtle)throw Error('Откройте файл в обычном браузере или по HTTPS.');
@@ -1840,6 +1884,7 @@ async function unlockFamily(key){
  if(key!==sessionKey)return;
  loadPreferences();removalState=removalInfo(active);updatePeople(active.people,active.fams);
  initAlbum(active.pics);refreshIssueBadge();
+ await drevoSync.start();if(key!==sessionKey)return;
  root=0;startText='';tab='tree';listQuery='';listFilter='Все';
  historyTree=[];scene=memory=actorYear=timeYear=null;asList=false;resetAncestorPath();
  if(location.hash)try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
@@ -1850,6 +1895,7 @@ async function unlockFamily(key){
  else if(releaseStatus.startsWith('Не удалось'))toast('Обновление отложено. Подробности в «Семейном архиве».');
 }
 function clearSession(){
+ drevoSync.stop();
  flushLastTree();removalState={};
  sharedState=null;releaseStatus='';resetAncestorPath();
  stopPlay();closePanel();sessionKey=null;archiveData=null;pendingMerge=null;rev=0;
@@ -3246,7 +3292,7 @@ function frameParents(id,parents,wasZoom=0,moveFocus=false){
   const portrait = id => { const items = list(+id); return items.find(i=>i.main.includes(+id)) || items[items.length-1] };
   window.getPortrait = id => portrait(+id)?.url || '';
   window.viewPortrait = id => {const item=portrait(id); if(item)openPhoto(item,id);else picker([id])};
-  const warnText = () => ephemeral ? 'Хранилище недоступно. Новые изменения сохранятся только до закрытия или перезагрузки страницы.' : 'Новые фото сохраняются на устройстве. Передать изменения можно через «Семейный архив».';
+  const warnText = () => ephemeral ? 'Хранилище недоступно. Новые изменения сохранятся только до закрытия или перезагрузки страницы.' : ''+(drevoSync.active()?'В общем альбоме снимки появятся после проверки администратором.':'Новые фото сохраняются на устройстве. Передать изменения можно через «Семейный архив».')+'';
   const count = n => n+' '+(n%100>=11&&n%100<=14?'фотографий':n%10===1?'фотография':[2,3,4].includes(n%10)?'фотографии':'фотографий');
   const btn = (act,text,cls='',attrs='') => '<button type="button" class="'+cls+'" data-alb="'+act+'" '+attrs+'>'+text+'</button>';
   const icon = (act,key,label,cls='') => btn(act,ico(key,21),'albIcon '+cls,'title="'+label+'" aria-label="'+label+'"');
@@ -3713,7 +3759,7 @@ function editProfile(id,expanded=false){
   field('city','Место рождения')+field('job','Профессия',300)+
   area('residences','Места проживания',(p.residences||[]).join('\n'),3,4000)+'<small class="editTip">Каждое место с новой строки</small>'+
   area('note','Биография и семейные записи',p.note||'',6,20000)+
-  '<small class="editTip">'+(dbConn?'Правки сохранятся только в этом браузере.':'Изменения сохранятся до закрытия страницы.')+'</small>'+
+  '<small class="editTip">'+(dbConn?''+(drevoSync.active()?'Изменения сохраняются на устройстве. В общей версии они появятся после проверки администратором.':'Правки сохранятся в этом браузере.')+'':'Изменения сохранятся до закрытия страницы.')+'</small>'+
   '<button type="button" id="deletePerson" aria-controls="personRemoval">'+ico('trash',18)+' Удалить персону</button>'+
   '<div class="relFoot"><p class="relError" role="alert" hidden></p><p class="edgeStatus" role="status" hidden></p><div class="editActions"><button type="button" class="textBtn cancelEdit">Отмена</button><button type="submit" class="primary">'+ico('check',18)+' Сохранить</button></div></div></form>';
  showPanel('editor','<div class="modalHead">'+iconsize('back','К профилю','cancelProfileEdit()')+'<h2>Редактирование</h2>'+iconsize('close','Закрыть','cancelProfileEdit()')+'</div>'+body,'Редактирование профиля');
@@ -3861,15 +3907,16 @@ const publication=(()=>{
   if(!gComplete(data,archiveData))throw Error('Неполный выпуск.');
   return data;
  }
- async function files(modelData,signer,key,previous=0){
+ async function files(modelData,signer,key,previous=0,automatic=false){
   validateBook(modelData);
   const revision=Math.max(Date.now(),previous+1),iv=crypto.getRandomValues(new Uint8Array(12));
   const payload=encoder.encode(JSON.stringify(modelData));
   const bytes=new Uint8Array(await crypto.subtle.encrypt(aes(iv,'release-'+revision),key,payload));
   payload.fill(0);
   const parts=[],entries=new Map();
-  for(let offset=0;offset<bytes.length;offset+=CHUNK){
-   const piece=bytes.subarray(offset,offset+CHUNK),hash=await digest(piece);
+  const size=automatic?Math.min(CHUNK,Math.max(512*1024,Math.ceil(bytes.length/256))):CHUNK;
+  for(let offset=0;offset<bytes.length;offset+=size){
+   const piece=bytes.subarray(offset,offset+size),hash=await digest(piece);
    entries.set(fileName(hash),piece);parts.push(hash);
   }
   const header={format:'drevo-4',family:sealedBase.salt,revision,iv:b64(iv),parts};
@@ -4237,7 +4284,7 @@ async function applyEdition(current,base,revision,prior,key){
   const all=new Map([...prior.conflicts,...conflicts].map(c=>[[c.kind,c.id,c.key,c.photoId].join('|'),c]));
   const next={revision,base,conflicts:[...all.values()]};
   next.conflicts=localIssues(next,out);
-  await persist(out,next);
+  await persist(out,next,false);
   removalState=removalInfo(out);sharedState=next;
   releaseStatus='Семейные данные обновлены. Ваши правки сохранены.';
   return out;
@@ -4263,7 +4310,7 @@ async function checkShared(){
 }
 function communityBlock(){
  const state=sharedState,n=localIssues(state,model()).length;
- return '<section class="edBlock"><div class="edKicker">Древо 0.8.4</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
+ return '<section class="edBlock"><div class="edKicker">Древо 0.9</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
  (publication.online()?esc(releaseStatus||'При каждом входе проверяем обновления.'):'В отдельном HTML-файле нет автоматических обновлений. Для общей версии откройте сайт семьи.')+'</p>'+
  (n?'<button class="assign edAlert" onclick="viewIssues()">Сравнить расхождения · '+n+'</button>':'')+
  (publication.online()?'<button class="assign" id="checkShared" onclick="checkShared()">Проверить обновления</button>':'')+
@@ -4299,9 +4346,9 @@ async function offerEdition(){
 // Invitations use the published person's permanent ID. The private key never leaves the admin screen.
 function openAdmin(){
  showPanel('settings',hdr('Администратор','openManage()')+
- '<div class="pBody edPanel"><div class="edMedal">'+ico('branch',29)+'</div><h3>Семейный архив</h3><p>Здесь можно импортировать GEDCOM или подготовить ZIP для GitHub. В выпуск попадут и местные правки с этого устройства.</p>'+
+ '<div class="pBody edPanel"><div class="edMedal">'+ico('branch',29)+'</div><h3>Семейный архив</h3><p>Здесь можно проверить входящие правки, утвердить публикацию, импортировать GEDCOM или собрать ZIP.</p>'+
  '<form method="dialog" id="adminForm" autocomplete="off"><label for="adminPass">Пароль администратора</label><input type="password" id="adminPass" required autocomplete="off" autocapitalize="none" spellcheck="false" autocorrect="off" placeholder="Отдельный пароль" enterkeyhint="go"><p class="relError" role="alert" hidden id="adminError"></p><button id="enterAdmin" type="submit" class="primary switchMe">Войти как администратор</button></form>'+
- '<p class="edHint">При закрытии окна режим администратора выключится. Для передачи своих правок администратору достаточно сохранить файл архива.</p></div>','Администратор');
+ '<p class="edHint">При закрытии окна режим администратора выключится.</p></div>','Администратор');
  const form=$('#adminForm'),input=$('#adminPass'),error=$('#adminError'),button=$('#enterAdmin');
  form.onsubmit=async e=>{
   e.preventDefault();if(button.disabled)return;
@@ -5089,7 +5136,7 @@ function gedReview(signer,plan,name,version,shared){
    const {out,changed,linked,hasChanges}=gApply(plan);
    if(!hasChanges){adminDashboard(signer,'Все выбранные сведения уже есть в древе.');return}
    const next={...sharedState,conflicts:localIssues(sharedState,out)};
-   await persist(out,next);
+   await persist(out,next,false);
    if(!sessionKey)return;
    sharedState=next;removalState=removalInfo(out);updatePeople(out.people,out.fams);
    initAlbum(out.pics);refreshIssueBadge();panel.inert=false;allTree();
@@ -5102,13 +5149,14 @@ function gedReview(signer,plan,name,version,shared){
 function adminDashboard(signer,importInfo=""){
  const book=model(),n=localIssues(sharedState,book).length;
  showPanel('settings',hdr('Администратор','openManage()')+
- '<div class="pBody edPanel"><div class="edKicker">Древо 0.8.4</div><h3>Новый выпуск</h3>'+
-  gedAdminBlock(importInfo)+
+ '<div class="pBody edPanel"><div class="edKicker">Древо 0.9</div>'+(importInfo?'<div class="gedOK" role="status">'+esc(importInfo)+'</div>':'')+drevoSync.tools()+'<h3>Новый выпуск</h3>'+
+  gedAdminBlock('')+
  '<p>'+(sharedState.revision?'Изменения с '+editionTime(sharedState.revision):'Изменения с первой версии архива')+'</p>'+editionSummary(book,sharedState.base)+
- '<p>В этом выпуске '+humans(book.people.length)+' и '+book.pics.length+' фото. Все ваши локальные изменения станут видны родным после публикации.</p>'+
+ '<p>В этом выпуске '+humans(book.people.length)+' и '+book.pics.length+' фото. В ZIP войдут все ваши местные изменения. Для утверждения отдельной правки откройте входящие на семейном сайте.</p>'+
  (n?'<button class="assign edAlert" onclick="viewIssues()">Расхождения · '+n+'</button>':'')+
  (!publication.online()?'<p class="edWarning">Это отдельная копия. Перед публикацией убедитесь, что все последние изменения с сайта уже есть здесь.</p>':'')+
  '<p id="makeError" class="relError" role="alert" hidden></p><button class="primary switchMe" id="makeRelease">Подготовить ZIP для GitHub</button><p class="edHint">Приложение зашифрует данные и подпишет выпуск. Вы сами решаете, когда загрузить файлы на GitHub.</p></div>','Администратор');
+ drevoSync.bindDashboard(signer);
  setupGedAdmin(signer,book);
  const button=$('#makeRelease'),error=$('#makeError');
  button.onclick=async()=>{
@@ -5133,11 +5181,11 @@ function adminDashboard(signer,importInfo=""){
    const {entries,header}=await publication.files(book,signer,sessionKey,sharedState.revision);
    if(!button.isConnected||!sessionKey)return;
    const zip=zipRelease(entries);
-   const name='Drevo-data-0.8.4-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
+   const name='Drevo-data-0.9-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
    showPanel('settings',hdr('Администратор','openManage()')+
     '<div class="pBody edPanel"><div class="edMedal">'+ico('check',28)+'</div><h3>Обновление готово</h3><p>'+editionTime(header.revision)+' · '+(zip.size/1048576).toLocaleString('ru-RU',{maximumFractionDigits:2})+' МБ</p>'+
     '<button class="primary switchMe" id="downloadRelease">Скачать ZIP</button><h3>Как опубликовать</h3>'+
-    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.8.4 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
+    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.9 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
     '<p>После публикации откройте сайт и нажмите «Проверить обновления». Родные получат выпуск при следующем входе с интернетом.</p><button class="assign" onclick="openManage()">К семейному архиву</button></div>','Обновление готово');
    $('#downloadRelease').onclick=()=>exportHandle(zip,name);
   }catch(e){error.textContent=e.message||'Не удалось собрать выпуск. Проверьте память устройства.';error.hidden=false}
@@ -5500,6 +5548,697 @@ async function treeJpegBlob(){return treeImage08.blob()}
 async function saveTreeJpg(){return treeImage08.save()}
 
 function lockApp(){return deviceEntry.forget(true)}
+// A proposal describes one save. Only editable values and newly added images can travel.
+// References, tombstones and GEDCOM identity on the published side remain authoritative.
+const moderationDelta=(()=>{
+ const specs=[...editParts,['warning','Примечание о датах',['warning']],['gedNames','Варианты имени',['gedNames']],['gedExtra','Источники GEDCOM',['gedExtra']]];
+ const all=specs.flatMap(s=>s[2]);
+ const familyFields=['pair','children','since','coParents','marriage','end','divorce'];
+ const cmp=(a,b)=>a-b;
+ const sorted=xs=>xs.slice().sort(cmp);
+ const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const positive=x=>Number.isSafeInteger(x)&&x>0;
+ const string=(s,n=500000)=>typeof s==='string'&&s.length<=n&&!/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(s);
+ const validIds=xs=>Array.isArray(xs)&&xs.every(positive)&&new Set(xs).size===xs.length;
+ const verify=(ok,text)=>{if(!ok)throw Error(text||'Предложение содержит неверные данные. Изменения не применены.')};
+ const shape=(x,names)=>verify(object(x)&&Object.keys(x).every(k=>names.includes(k)));
+ const pick=(o,fields)=>Object.fromEntries(fields.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]));
+ const copy=o=>JSON.parse(JSON.stringify(o));
+ const equal=(a,b)=>{
+  if(a===b)return true;
+  if(Array.isArray(a))return Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>equal(v,b[i]));
+  if(!object(a)||!object(b))return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));
+ };
+ const index=rows=>new Map(rows.map(row=>[row.id,row]));
+ const union=(a,b)=>new Set([...a.keys(),...b.keys()]);
+ const year=y=>Number.isInteger(y)&&y>=0&&y<=MAXYEAR;
+ const date=d=>{
+  shape(d,['y','m','d','label','approx','sourceYear']);
+  const days=[0,31,d.y%4===0&&(d.y%100!==0||d.y%400===0)?29:28,31,30,31,30,31,31,30,31,30,31];
+  verify(year(d.y)&&Number.isInteger(d.m)&&d.m>=0&&d.m<=12&&Number.isInteger(d.d)&&d.d>=0&&d.d<=days[d.m],'Некорректная дата.');
+  if('label' in d)verify(string(d.label,1024));
+  if('approx' in d)verify(typeof d.approx==='boolean');
+  if('sourceYear' in d)verify(d.sourceYear===true||Number.isSafeInteger(d.sourceYear)||string(d.sourceYear,128));
+ };
+ function checkPerson(values,fields=all){
+  shape(values,fields);
+  for(const k of fields){
+   if(['first','given','surname','maiden','city','job','note'].includes(k))verify(string(values[k]));
+   if(['first','given'].includes(k))verify(values[k].trim().length,'У персоны должно быть имя.');
+   if(k==='sex')verify(['M','F','U'].includes(values[k]));
+   if(k==='born'||k==='died'&&values.died!=null)date(values[k]);
+   if(['cause','deathCity','gedExtra','warning'].includes(k)&&values[k]!=null)verify(string(values[k]));
+   if(['gedNames','residences'].includes(k)&&values[k]!=null)verify(Array.isArray(values[k])&&values[k].every(x=>string(x)));
+   if(k==='unnamed'&&k in values)verify(typeof values[k]==='boolean');
+  }
+ }
+ function checkFamily(f,id){
+  shape(f,familyFields);
+  verify(validIds(f.pair)&&[1,2].includes(f.pair.length)&&gPair(f.pair)===id&&validIds(f.children));
+  if(f.coParents!=null)verify(typeof f.coParents==='boolean');
+  if(f.since!=null)verify(year(f.since));
+  for(const key of ['marriage','end','divorce'])if(f[key]!=null){
+   if(key==='divorce'&&typeof f[key]==='boolean')continue;
+   date(f[key]);
+  }
+  verify(f.children.length||isSpousal(f),'Связь без участников.');
+ }
+ function checkPhoto(im,added){
+  shape(im,added?['people','main','time','name','data']:['people','main']);
+  verify(validIds(im.people)&&validIds(im.main)&&im.main.every(id=>im.people.includes(id)));
+  if(added){
+   if(im.time!=null)verify(Number.isFinite(im.time)&&im.time>=0&&im.time<=Number.MAX_SAFE_INTEGER);
+   if(im.name!=null)verify(string(im.name,2048));
+   verify(typeof im.data==='string'&&/^data:image\/(jpeg|png|webp|gif);base64,[a-zA-Z0-9+/]+={0,2}$/.test(im.data),'Недопустимый файл фотографии.');
+  }
+ }
+ const identity=p=>pick(p,all);
+ const tags=p=>({people:sorted(p.people),main:sorted(p.main)});
+ const kin=f=>({...pick(f,familyFields),pair:sorted(f.pair),children:sorted(f.children)});
+ function families(rows){
+  const groups=new Map();
+  for(const f of rows){
+   const key=gPair(f.pair);
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(kin(f));
+  }
+  return groups;
+ }
+ // An array per pair retains legacy data with several parent groups for the same adults.
+ function make(before,after){
+  const ops=[];
+  function append(t,id,b,a,extra={}){
+   if(!equal(b,a))ops.push({t,id,b,a,...extra});
+  }
+  const bp=index(before.people),ap=index(after.people);
+  for(const id of union(bp,ap)){
+   const p=bp.get(id),q=ap.get(id);
+   if(p===q)continue;
+   if(!p||!q){append('person',id,p?identity(p):null,q?identity(q):null);continue}
+   for(const [k,,fields] of specs){
+    if(fields.every(f=>p[f]===q[f]))continue;
+    const stamp=q.edited?.[k]||'';
+    append('field',id,pick(p,fields),pick(q,fields),{k,stamp});
+   }
+  }
+  if(before.fams!==after.fams){
+   const bf=families(before.fams),af=families(after.fams);
+   for(const id of union(bf,af))append('family',id,bf.get(id)||[],af.get(id)||[]);
+  }
+  const bi=index(before.pics),ai=index(after.pics);
+  for(const id of union(bi,ai)){
+   const p=bi.get(id),q=ai.get(id);
+   if(!p){ops.push({t:'photo',id,b:null,a:{...tags(q),...pick(q,['time','name','data'])}});continue}
+   if(!q){append('photo',id,tags(p),null);continue}
+   if(p!==q)append('photo',id,tags(p),tags(q));
+  }
+  return ops.length?copy({v:1,ops}):null;
+ }
+ function fmtDate(d){
+  if(!d)return '—';
+  const n=x=>String(x).padStart(2,'0');
+  const value=[d.d&&n(d.d),d.m&&n(d.m),d.y].filter(Boolean).join('.');
+  const mark=d.approx?'≈ ':'';
+  return [value&&mark+value,d.label||(!d.y&&d.sourceYear!==true&&d.sourceYear)||''].filter(Boolean).join(' · ')||'дата неизвестна';
+ }
+ const short=p=>p?[p.first,p.surname,p.born?.y?'· '+p.born.y:''].filter(Boolean).join(' '):'';
+ function fieldText(k,p){
+  switch(k){
+   case 'sex':return ({M:'Мужской',F:'Женский',U:'Не указан'})[p.sex];
+   case 'name':return [p.first,p.given&&p.given!==p.first?'На схеме — '+p.given:'',p.unnamed?'Без имени':''].filter(Boolean).join(' · ');
+   case 'born':return fmtDate(p.born);
+   case 'death':return [p.died?fmtDate(p.died):'Нет сведений о смерти',p.deathCity,p.cause].filter(Boolean).join(' · ');
+   default:return Array.isArray(p[k])?p[k].join(', '):p[k]||'';
+  }
+ }
+ const personText=p=>p?specs.map(([k,label])=>{
+  const v=fieldText(k,p);return v&&!(k==='death'&&!p.died&&!p.deathCity&&!p.cause)?label+' — '+v:'';
+ }).filter(Boolean).join('\n'):'Нет профиля';
+ function run(base,delta){
+  shape(delta,['v','ops']);
+  verify(delta.v===1&&Array.isArray(delta.ops)&&delta.ops.length>0&&delta.ops.length<=50000);
+  const profiles=index(base.people),photos=index(base.pics),groups=families(base.fams);
+  const gone=new Set(base.removed||[]),retired=new Set([...(archiveData?.retiredPhotos||[]),...(archiveData?.pics||[]).map(pic=>pic.id)]);
+  const seen=new Set(),fieldsTouched=new Set(),personsTouched=new Set();
+  const candidates=new Map(profiles);
+  for(const row of base.people)for(const n of row.gedMerged||[])gone.add(n);
+  for(const op of delta.ops){
+   shape(op,op?.t==='field'?['t','id','b','a','k','stamp']:['t','id','b','a']);
+   const {t,id,b,a,k}=op;
+   verify(Object.hasOwn(op,'a')&&Object.hasOwn(op,'b'));
+   const fingerprint=[t,id,k].join(':');verify(!seen.has(fingerprint));seen.add(fingerprint);
+   if(t==='person'){
+    verify(positive(id)&&!fieldsTouched.has(id)&&(b===null)!==(a===null));
+    checkPerson(a===null?b:a);personsTouched.add(id);
+    if(a&&!candidates.has(id))candidates.set(id,{...a,id});
+    if(b&&!candidates.has(id))candidates.set(id,{...b,id});
+   }else if(t==='field'){
+    const spec=specs.find(r=>r[0]===k);
+    verify(positive(id)&&!personsTouched.has(id)&&spec&&string(op.stamp,60));
+    fieldsTouched.add(id);
+    checkPerson(b,spec[2]);checkPerson(a,spec[2]);
+   }else if(t==='family'){
+    verify(typeof id==='string'&&/^[1-9]\d{0,15}(\/[1-9]\d{0,15})?$/.test(id));
+    for(const arr of [b,a]){
+     verify(Array.isArray(arr));for(const f of arr)checkFamily(f,id);
+    }
+    verify((a.length||b.length)&&a.length<=Math.max(1,b.length));
+   }else if(t==='photo'){
+    verify(typeof id==='string'&&/^[a-zA-Z0-9_-]{3,64}$/.test(id)&&(a!==null||b!==null));
+    if(b!==null)checkPhoto(b,false);
+    if(a!==null)checkPhoto(a,b===null);
+   }else verify(false);
+  }
+  const label=id=>short(candidates.get(id))||'Профиль №'+id;
+  const names=ids=>ids.map(label).join(', ');
+  function famText(rows){
+   return rows.map(f=>[
+    f.pair.length===1?'Один родитель':isSpousal(f)?'Супруги':'Родители без брака',
+    f.children.length?'Дети — '+names(f.children):'Без общих детей',
+    f.since?'Начало — '+f.since:'',
+    f.marriage?'Брак — '+fmtDate(f.marriage):'',
+    f.end?'Окончание брака — '+fmtDate(f.end):'',
+    f.divorce?'Развод'+(f.divorce===true?'':' — '+fmtDate(f.divorce)):''
+   ].filter(Boolean).join('\n')).join('\n')||'Связи нет';
+  }
+  const photoText=im=>im?[im.people.length?'На фото — '+names(im.people):'Без отметок',im.main.length?'Портрет — '+names(im.main):''].filter(Boolean).join('\n'):'Нет снимка';
+  const rows=[],deleted=[],replaced=new Map(),changedDates=new Set(),checkedPhotos=new Set();
+  const people=new Map(profiles),pics=new Map(photos);
+  function record(title,before,after,was,is,proposed,options={}){
+   const already=equal(is,proposed);
+   const conflict=!already&&!equal(is,was);
+   rows.push({title,before:before||'—',after:after||'—',already,conflict,...options});
+   return !conflict&&!already;
+  }
+  for(const op of delta.ops){
+   const {t,id,b,a,k}=op;
+   if(t==='person'){
+    const p=profiles.get(id),current=p?identity(p):null;
+    if(record((a?'Новый профиль · ':'Удаление профиля · ')+label(id),personText(current),personText(a),b,current,a)){
+     if(a){
+      if(gone.has(id)){rows.at(-1).conflict=true;continue}
+      people.set(id,{...copy(a),id});changedDates.add(id);
+     }else{people.delete(id);deleted.push(id)}
+    }
+   }else if(t==='field'){
+    const [,title,keys]=specs.find(r=>r[0]===k);
+    const p=people.get(id);
+    if(record(title+' · '+label(id),p?fieldText(k,p):'Профиль отсутствует',fieldText(k,a),b,p?pick(p,keys):null,a)){
+     const q={...p};
+     for(const key of keys)if(Object.hasOwn(a,key))q[key]=copy(a[key]);else delete q[key];
+     if(k==='born'||k==='death')changedDates.add(id);
+     if(editParts.some(part=>part[0]===k))q.edited={...p.edited,[k]:op.stamp||uid()};
+     people.set(id,q);
+    }
+   }else if(t==='family'){
+    const current=groups.get(id)||[];
+    if(record('Семья · '+names((current[0]||a[0]||b[0])?.pair||[]),famText(current),famText(a),b,current,a))replaced.set(id,copy(a));
+   }else{
+    const im=photos.get(id);
+    const current=!im?null:b?tags(im):{...tags(im),...pick(im,['time','name','data'])};
+    const mark=a?(b?'Отметки и портреты':'Новая фотография'):'Удаление фотографии';
+    const preview=a?.data||im?.data;
+    const opts={photoId:id};
+    if(typeof preview==='string'&&/^data:image\/(jpeg|png|webp|gif);base64,[a-zA-Z0-9+/]+={0,2}$/.test(preview))opts.photo=preview;
+    if(record(mark+' · '+id.slice(-8),photoText(current),photoText(a),b,current,a,opts)){
+     if(!a)pics.delete(id);
+     else if(!im&&retired.has(id))rows.at(-1).conflict=true;
+     else{pics.set(id,{...im,...copy(a),id});checkedPhotos.add(id)}
+    }
+   }
+  }
+  if(rows.some(r=>r.conflict))return {rows};
+  try{
+   for(const id of changedDates)profileChronology(people.get(id));
+   const fams=[],used=new Map();
+   for(const f of base.fams){
+    const key=gPair(f.pair),changed=replaced.get(key);
+    if(!changed){fams.push(f);continue}
+    const pos=used.get(key)||0;
+    used.set(key,pos+1);
+    if(pos>=changed.length)continue;
+    const row={...f};for(const k of familyFields)delete row[k];
+    const replacement=changed[pos];
+    const order=f.children.filter(id=>replacement.children.includes(id));
+    fams.push({...row,...replacement,pair:f.pair.slice(),children:order.concat(replacement.children.filter(id=>!f.children.includes(id)))});
+   }
+   for(const [key,rows] of replaced)if(!used.has(key))fams.push(...rows);
+   const out={...base,people:[...people.values()],fams,pics:[...pics.values()]};
+   // A deletion cannot silently remove edges or tags that were added by another user.
+   // They must be accounted for explicitly, and validateBook checks every reference.
+   if(deleted.length){
+    const history=withoutPeople(base,deleted);
+    out.removed=history.removed;out.removedRefs=history.removedRefs;
+   }
+   const parentCuts=[...(base.unlinked||[])],spouseCuts=[...(base.removedSpouses||[])];
+   for(const f of base.fams)if(replaced.has(gPair(f.pair))){
+    for(const p of f.pair)for(const c of f.children)parentCuts.push([p,c]);
+    if(isSpousal(f))spouseCuts.push(f.pair);
+   }
+   delete out.unlinked;delete out.removedSpouses;
+   Object.assign(out,linkHistory(out,parentCuts),spouseHistory(out,spouseCuts));
+   validateBook(out);
+   if(replaced.size){
+    const index=familyLinks.familyIndex(out.people,fams);
+    const wasParent=new Set(base.fams.flatMap(f=>f.pair.flatMap(id=>f.children.map(c=>id+'/'+c))));
+    for(const [key,rows] of replaced)for(const f of rows){
+     for(const p of f.pair)for(const child of f.children){
+      if(wasParent.has(p+'/'+child))continue;
+      const adult=people.get(p),kid=people.get(child);
+      if(kid.born.y)verify((!adult.born.y||adult.born.y<kid.born.y)&&(!adult.died?.y||kid.born.y<=adult.died.y+1),'Проверьте даты жизни родителя и ребёнка.');
+      verify(!(index.couples.get(p)?.has(child)),'Эти люди уже указаны как пара.');
+      verify(!(index.up.get(p)||[]).some(id=>index.up.get(child)?.includes(id)),'Родитель и ребёнок не могут иметь общего родителя.');
+     }
+     if(f.pair.length!==2)continue;
+     const [a,b]=f.pair;
+     if(!(groups.get(key)||[]).length)
+      verify(!index.includesAncestor(a,b)&&!index.includesAncestor(b,a),'Прямого предка нельзя указать как супруга или второго родителя.');
+     if(isSpousal(f)&&!(groups.get(key)||[]).some(isSpousal))
+      verify(!(index.up.get(a)||[]).some(n=>index.up.get(b)?.includes(n)),'У супругов указан общий родитель.');
+    }
+   }
+   if(checkedPhotos.size){
+    const assigned=new Set(),changes=new Set();
+    for(const im of out.pics)if(checkedPhotos.has(im.id))for(const id of im.main)if(!photos.get(im.id)?.main.includes(id))changes.add(id);
+    for(const im of out.pics)for(const id of im.main)if(changes.has(id)){
+     verify(!assigned.has(id),'Для одной персоны уже выбран другой портрет.');assigned.add(id);
+    }
+   }
+   return {rows,out};
+  }catch(e){
+   rows.push({title:'Конфликт с текущим древом',before:e.message||'Данные изменились',after:'Сначала проверьте связанные профили и фотографии.',conflict:true,already:false});
+   return {rows};
+  }
+ }
+ function review(base,delta){return run(base,delta).rows}
+ function apply(base,delta){
+  const {out,rows}=run(base,delta);
+  if(!out||rows.some(r=>r.conflict))throw Error('Правки расходятся с текущим древом. Проверьте их перед публикацией.');
+  return out;
+ }
+ return {make,review,apply};
+})();
+
+// 0.9. New edits use a transactional local outbox. Only the administrator can review or publish.
+const drevoSync=(()=>{
+ const confKey='sync09-config', authorKey='sync09-author', prefix='outbox09:', spec={name:'ECDSA',hash:'SHA-256'};
+ const baseUrl=()=>new URL('./',location.href).href;
+ const apiOrigin=value=>{
+  try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/'&&!u.port&&u.hostname.endsWith('.workers.dev'))return u.origin}catch{}
+  throw Error('Вставьте адрес Worker вида https://название.ваш-адрес.workers.dev без дополнительных путей.');
+ };
+ const toBytes=value=>encoder.encode(JSON.stringify(value));
+ const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ const sign=async(k,v)=>b64(new Uint8Array(await crypto.subtle.sign(spec,k,toBytes(v))));
+ const cfgProof=(url,box)=>['drevo-config-v1',url,box];
+ const statusText=e=>e instanceof Error&&e.message?e.message:'Не удалось завершить действие.';
+ let config=null,author='',device='',sending=false,sendTimer=0,refreshTimer=0,running=false,loading=null,retry=0,activatedUntil=0;
+ const online=()=>publication.online()&&!!sessionKey&&!!dbConn;
+ const range=()=>IDBKeyRange.bound(prefix,prefix+'\uffff');
+ const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{20}$/.test(id);
+ const session=k=>{if(!k||sessionKey!==k)throw Error('Сеанс завершён.')};
+ function local(op,write=false){
+  return new Promise((resolve,reject)=>{
+   if(!dbConn)return reject(Error('Хранилище недоступно.'));
+   const tx=dbConn.transaction('snapshots',write?'readwrite':'readonly');
+   const q=op(tx.objectStore('snapshots'));
+   tx.oncomplete=()=>resolve(q?.result);
+   tx.onabort=()=>reject(Error('Не удалось прочитать или сохранить данные на устройстве.'));
+  });
+ }
+ const get=k=>local(db=>db.get(k));
+ const put=(k,v)=>local(db=>db.put(v,k),true);
+ const drop=k=>local(db=>db.delete(k),true);
+ async function readConfig(c,key){
+  if(c?.v!==1||!c?.box||typeof c.signature!=='string'||c.url!==apiOrigin(c.url))throw Error('Неверная конфигурация.');
+  const pub=await crypto.subtle.importKey('spki',buf(publisher.spki),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+  if(!await crypto.subtle.verify(spec,pub,buf(c.signature),toBytes(cfgProof(c.url,c.box))))throw Error('Подпись подключения не подтверждена.');
+  const payload=await unseal(c.box,key,'sync-config-v1');
+  if(payload.site!==baseUrl()||payload.url!==c.url||!/^[A-Za-z0-9_-]{32}$/.test(payload.token))throw Error('Другой адрес семейного сайта.');
+  return {url:c.url,token:payload.token,stamp:c.signature};
+ }
+ async function http(url,path,body,headers={},ms=30000){
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),ms);
+  try{
+   const response=await fetch(apiOrigin(url)+path,{method:body==null?'GET':'POST',headers:body==null?{}:{'Content-Type':'application/json',...headers},body,signal:abort.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error'});
+   const v=await response.json().catch(()=>null);
+   if(!response.ok||!v){
+    const err=Error(typeof v?.error==='string'?v.error.slice(0,300):'Сервис временно недоступен. Проверьте подключение и настройки Worker.');
+    err.code=response.status;throw err;
+   }
+   return v;
+  }catch(e){
+   if(e.code&&e.name==='Error')throw e;
+   throw Error('Нет ответа сервера. Проверьте адрес, соединение и настройки Worker. Если операция прервалась, обновите список перед повтором.');
+  }finally{clearTimeout(timer)}
+ }
+ async function admin(signer,path,data={},url=config?.url){
+  if(!signer||!url||!online())throw Error('Для этого действия подключите семейный сайт.');
+  const time=String(Date.now()),nonce=uid(),body=JSON.stringify(data),key=sessionKey;
+  const sig=await sign(signer,['drevo-sync-v1',path,time,nonce,await digest(encoder.encode(body))]);
+  session(key);
+  return http(url,path,body,{'X-Time':time,'X-Nonce':nonce,'X-Sig':sig},path==='/publish'||path==='/part'||path==='/connect'?90000:30000);
+ }
+ async function discover(){
+  if(!online()||navigator.onLine===false||Date.now()<activatedUntil)return;
+  if(loading)return loading;
+  const k=sessionKey,previous=config;
+  loading=(async()=>{
+   const a=new AbortController(),tm=setTimeout(()=>a.abort(),4800);
+   try{
+    const r=await fetch('./drevo-sync.json?v='+Date.now(),{signal:a.signal,credentials:'same-origin',cache:'no-store',mode:'same-origin',redirect:'error'});
+    if(!r.ok){
+     if(r.status===404&&previous&&k===sessionKey&&previous===config){config=null;await drop(confKey)}
+     return;
+    }
+    const raw=await r.text();if(raw.length>8000)return;
+    const c=JSON.parse(raw),v=await readConfig(c,k);
+    if(k!==sessionKey||previous!==config||v.stamp===previous?.stamp)return;
+    await put(confKey,c);
+    if(k===sessionKey&&previous===config){config=v;schedule(0)}
+   }catch{}finally{clearTimeout(tm)}
+  })();
+  try{await loading}finally{loading=null}
+ }
+ function schedule(ms=300){
+  if(!online()||!config)return;
+  clearTimeout(sendTimer);sendTimer=setTimeout(pump,ms);
+ }
+ async function pump(){
+  if(sending||!online()||!config||navigator.onLine===false)return;
+  const k=sessionKey,c=config;sending=true;
+  try{
+   while(online()&&k===sessionKey&&c===config){
+    const id=await local(db=>db.getKey(range()));if(!id)break;
+    const record=await get(id);if(!record)continue;
+    session(k);
+    const response=await http(c.url,'/submit',JSON.stringify(record),{Authorization:'Bearer '+c.token},60000);
+    if(!response.ok)throw Error('Сервер не подтвердил получение.');
+    session(k);
+    await drop(id);retry=0;
+   }
+  }catch(e){
+   if(e.code===401||e.code===403)discover().catch(()=>{});
+   if(k===sessionKey)schedule(Math.min(180000,4000*(2**Math.min(6,retry++))));
+  }finally{sending=false}
+ }
+ function wake(){
+  if(!online()||document.hidden)return;
+  discover().finally(()=>schedule(50));
+ }
+ async function start(){
+  if(!online()||running)return;
+  running=true;
+  const k=sessionKey;
+  try{
+   const c=await get(confKey);
+   if(c){const verified=await readConfig(c,k);session(k);config=verified}
+  }catch{}
+  try{
+   const saved=await get(authorKey),meta=saved?await unseal(saved,k,'sync-author-v1'):null;session(k);
+   author=meta?.name||'';device=meta?.device||uid().slice(0,5);
+   if(!meta)await put(authorKey,await seal({name:author,device},'sync-author-v1'));
+  }catch{device=uid().slice(0,5)}
+  if(sessionKey!==k)return;
+  window.addEventListener('online',wake);document.addEventListener('visibilitychange',wake);
+  refreshTimer=setInterval(wake,120000);
+  const p=discover();
+  // On first use wait for the signed settings before enabling editing.
+  // Discovery already has a bounded timeout and skips an offline connection.
+  if(!config)await p;
+  p.finally(()=>schedule(50));
+ }
+ function stop(){
+  window.removeEventListener('online',wake);document.removeEventListener('visibilitychange',wake);
+  clearInterval(refreshTimer);clearTimeout(sendTimer);config=null;running=false;device=author='';activatedUntil=0;
+ }
+ const active=()=>online()&&!!config;
+ // No snapshots, password, administrator key or unedited photos in a submission.
+ async function prepare(before,after){
+  if(!active())return [];
+  const tag=String(rev+1).padStart(15,'0'),rows=[];
+  async function add(prev,next){
+   const delta=moderationDelta.make(prev,next);if(!delta)return;
+   const id=uid(),time=Date.now();
+   const box=await seal({v:1,id,time,author:author||'Устройство '+device,revision:sharedState.revision,delta},'proposal-v1:'+id);
+   if(box.body.length>12*1024*1024-2048)throw Error('Слишком много данных для одной правки. Добавляйте фотографии по одной.');
+   rows.push([prefix+tag+':'+String(rows.length).padStart(6,'0')+':'+id,{id,box}]);
+  }
+  if(after.pics.length>before.pics.length+1){
+   const ids=new Set(before.pics.map(x=>x.id)),added=after.pics.filter(x=>!ids.has(x.id));
+   if(added.reduce((n,x)=>n+(x.data?.length||0),0)>6*1024*1024){
+    let prior={...after,pics:after.pics.filter(x=>ids.has(x.id))};
+    await add(before,prior);
+    for(const photo of added){const next={...prior,pics:[...prior.pics,photo]};await add(prior,next);prior=next}
+    return rows;
+   }
+  }
+  await add(before,after);return rows;
+ }
+ function account(){
+  if(!active())return '';
+  return '<section class="edBlock syncProfile"><h3>Семейные правки</h3><p>Новые правки и снимки проходят проверку у администратора. До утверждения они видны в вашем древе. Фавориты и настройки остаются личными.</p><label for="syncAuthor">Имя для правок</label><div class="authorLine"><input id="syncAuthor" maxlength="60" autocomplete="off" placeholder="'+esc('Устройство '+device)+'" value="'+esc(author)+'"><button type="button" id="syncSaveName">Сохранить</button></div><small>Необязательно. Имя увидит только администратор.</small><div id="syncNameInfo" role="status"></div></section>';
+ }
+ function authorForm(){
+  const input=$('#syncAuthor'),btn=$('#syncSaveName');if(!input||!btn)return;
+  btn.onclick=async()=>{
+   const name=input.value.trim().replace(/\s+/g,' ').slice(0,60),s=$('#syncNameInfo');btn.disabled=true;
+   try{await put(authorKey,await seal({name,device},'sync-author-v1'));author=name;input.value=name;s.textContent='Имя сохранено на этом устройстве.'}
+   catch{s.textContent='Не удалось сохранить имя.'}finally{btn.disabled=false}
+  };
+ }
+ function tools(){
+  if(!publication.online())return '';
+  return '<section class="edBlock inbox09" id="moderation"><div class="edKicker">Семейный сайт</div><h3>Входящие правки</h3><div id="syncTools"></div><p id="syncStatus" role="status"></p></section>';
+ }
+ function page(title,html,back){
+  showPanel('settings',hdr(title)+'<div class="pBody edPanel syncPane" id="syncPane">'+html+'<p class="relError" role="alert" id="syncError" hidden></p></div>',title);
+  const panelRoot=$('#syncPane');
+  if(back){
+   const b=document.createElement('button');b.type='button';b.className='ib';b.setAttribute('aria-label','Назад');b.innerHTML=ico('back',20);b.onclick=back;
+   $('#panel .modalHead').prepend(b);
+  }
+  return panelRoot;
+ }
+ function report(node,e){
+  if(!node?.isConnected)return;
+  const box=node.querySelector('#syncError')||node.querySelector('#syncStatus');if(!box)return;
+  box.textContent=statusText(e);box.hidden=false;box.scrollIntoView({block:'nearest'});
+ }
+ function run(root,action){
+  return async()=>{
+   if(root.dataset.busy||!root.isConnected||!sessionKey)return;
+   root.dataset.busy='1';
+   try{await action()}catch(e){report(root,e)}finally{delete root.dataset.busy}
+  };
+ }
+ function bindDashboard(signer){
+  const section=$('#moderation');if(!section)return;
+  const slot=$('#syncTools'),message=$('#syncStatus');
+  function render(){
+   if(!section.isConnected)return;
+   if(!dbConn){message.textContent='Хранилище устройства недоступно. Откройте сайт в обычном браузере.';return}
+   slot.innerHTML=(config?'<button class="primary switchMe" id="syncInbox">Входящие правки <span id="syncCount">…</span></button><button class="assign" id="syncMine">Опубликовать мои изменения</button>':'<p>Подключите очередь правок один раз. Выпуски будут поступать на GitHub после вашего утверждения.</p>')+
+    '<button class="assign" id="syncConnect">Настроить подключение</button>';
+   $('#syncConnect').onclick=()=>setup(signer);
+   if(!config)return;
+   const count=$('#syncCount');$('#syncInbox').onclick=()=>inbox(signer);
+   $('#syncMine').onclick=()=>own(signer);
+   admin(signer,'/list').then(r=>{if(count.isConnected){count.textContent=r.items.length;message.textContent=r.items.length?'Каждое сохранение можно проверить отдельно.':'Новых предложений нет.'}}).catch(e=>{count.textContent='—';message.textContent=statusText(e)});
+  }
+  if(config)render();else discover().finally(render);
+ }
+ function setup(signer){
+  const home=()=>adminDashboard(signer);
+  const pane=page('Подключение','<div class="edKicker">GitHub Pages</div><h3>Семейный сайт</h3><p class="syncHost">'+esc(baseUrl())+'</p><p>Укажите адрес своего Cloudflare Worker. Он проверит доступ к репозиторию и разместит файл подключения <b>drevo-sync.json</b>. Состав древа останется прежним.</p>'+
+   '<label for="syncUrl">Адрес Worker</label><input type="url" id="syncUrl" placeholder="https://…workers.dev" autocomplete="off" autocapitalize="none" value="'+esc(config?.url||'')+'"><p class="edHint">Токен GitHub хранится в секрете GH_TOKEN на стороне Worker. Здесь он не нужен.</p>'+
+   (config?'<p class="edWarning">При повторном подключении код доступа обновится. Для получения старых заявок используйте прежнюю базу D1.</p>':'')+
+   '<button class="primary switchMe" id="connectNow">Подключить</button><p class="syncWork" role="status"></p>',home);
+  const btn=$('#connectNow'),progress=pane.querySelector('.syncWork');
+  btn.onclick=run(pane,async()=>{
+   const url=apiOrigin($('#syncUrl').value.trim()),key=sessionKey;
+   btn.disabled=true;progress.textContent='Проверяем адрес…';
+   try{
+    const health=await http(url,'/health',null,{},12000);
+    if(!health.ok||health.site!==baseUrl())throw Error('Адрес семейного сайта в Worker не совпадает с этой страницей.');
+    if(!pane.isConnected)return;
+    if((config||health.connected)&&!window.confirm('Заменить файл подключения на GitHub?'))return;
+    session(key);progress.textContent='Подписываем настройки…';
+    const token=b64(crypto.getRandomValues(new Uint8Array(24))).replace(/\+/g,'-').replace(/\//g,'_');
+    const box=await seal({token,url,site:baseUrl()},'sync-config-v1');
+    const c={v:1,url,box,signature:await sign(signer,cfgProof(url,box))};
+    const checked=await readConfig(c,key);
+    if(!pane.isConnected)return;
+    progress.textContent='Сохраняем в репозитории…';
+    const ack=await admin(signer,'/connect',{token,config:c},url);
+    if(!ack.ok)throw Error('GitHub не подтвердил подключение.');
+    session(key);config=checked;activatedUntil=Date.now()+180000;await put(confKey,c);schedule(50);
+    if(pane.isConnected)adminDashboard(signer,'Подключение сохранено в GitHub. Дождитесь окончания публикации Pages и откройте сайт заново.');
+   }finally{btn.disabled=false;progress.textContent=''}
+  });
+ }
+
+ const desc=(text)=>'<p class="edHint">'+esc(text)+'</p>';
+ const top=(t)=>'<div class="edKicker">'+esc(t)+'</div>';
+ const action=(id,text,css='assign')=>'<button class="'+css+'" id="'+id+'">'+esc(text)+'</button>';
+ const primary=(id,text)=>action(id,text,'primary switchMe');
+ const hasError=e=>e?.name==='OperationError'?'Не удалось проверить данные правки.':statusText(e);
+ async function proposal(signer,id){
+  if(!validId(id))throw Error('Неверный номер правки.');
+  const k=sessionKey;
+  const row=await admin(signer,'/get',{id});
+  session(k);
+  if(row.id!==id)throw Error('Номер правки не совпал.');
+  const p=await unseal(row.box,k,'proposal-v1:'+id);
+  if(p?.v!==1||p.id!==id||!Number.isSafeInteger(p.time)||!Number.isSafeInteger(p.revision)||typeof p.author!=='string'||p.author.length>70||!Array.isArray(p.delta?.ops)||p.delta.ops.length>30000)throw Error('Предложение не удалось прочитать.');
+  return p;
+ }
+ function inbox(signer){
+  const home=()=>adminDashboard(signer);
+  const pane=page('Входящие правки',top('Семейный архив')+
+   '<div class="syncTop"><h3 id="inboxSize">Загружаем…</h3>'+action('refreshInbox','Обновить','sLink')+'</div><div id="inboxItems"></div>'+desc('Проверяйте правки по порядку. Сначала примите новый профиль, затем связанные с ним записи. Имя указывает сам автор.')+action('backAdmin','К администрированию'),home);
+  const list=$('#inboxItems'),size=$('#inboxSize');$('#refreshInbox').onclick=()=>inbox(signer);$('#backAdmin').onclick=home;
+  (async()=>{
+   const res=await admin(signer,'/list');if(!pane.isConnected)return;
+   const items=res.items.filter(e=>validId(e.id)),n=items.length;
+   size.textContent=n?n+' '+plural(n,'предложение','предложения','предложений'):'Очередь пуста';
+   if(!n){list.innerHTML='<div class="syncEmpty">'+ico('check',28)+'<p>Все правки рассмотрены.</p></div>';return}
+   const buttons=[];
+   for(const entry of items){
+    const b=document.createElement('button');b.className='inboxItem';
+    b.innerHTML='<span><b>Правка от '+esc(editionTime(entry.time))+'</b><small>'+Math.max(1,Math.round(entry.size/1024))+' КБ'+(entry.size>100000?' · с вложением':'')+'</small></span>'+ico('chev',18);
+    b.onclick=()=>view(signer,entry);list.append(b);buttons.push([entry,b]);
+   }
+   // Only small previews are loaded eagerly; photo payloads are opened on demand.
+   for(const [e,b] of buttons.slice(0,12)){
+    if(!pane.isConnected)return;if(e.size>100000)continue;
+    try{
+     const p=await proposal(signer,e.id);
+     const count=p.delta.ops.length;
+     b.querySelector('b').textContent=p.author;
+     b.querySelector('small').textContent=editionTime(e.time)+' · '+count+' '+plural(count,'изменение','изменения','изменений');
+    }catch{}
+   }
+  })().catch(e=>{size.textContent='Очередь недоступна';report(pane,e)});
+ }
+ async function official(k){
+  const h=await publication.latest();session(k);
+  if(h.revision!==sharedState.revision)throw Error(h.revision<sharedState.revision?'GitHub Pages ещё готовит выпуск. Дождитесь обновления сайта и повторите.':'Есть более свежий выпуск. Нажмите «Проверить обновления» в семейном архиве.');
+  const book=h.revision?await publication.fetchBook(h,k):initialEdition().base;
+  session(k);return {book,revision:h.revision};
+ }
+ function comparison(rows){
+  const summary=new Map(archiveData.pics.map(p=>[p.id,p]));
+  return rows.map(r=>{
+   const old=summary.get(r.photoId);
+   const img=r.photo||(old?.small?'data:image/webp;base64,'+old.small:null);
+   return '<section class="sDiff'+(r.conflict?' sConflict':'')+'"><h4>'+esc(r.title)+'</h4>'+
+    (img?'<img loading="lazy" alt="Фотография из правки" src="'+esc(img)+'">':'')+
+    '<div class="sBefore"><small>В общей версии</small>'+esc(String(r.before))+'</div>'+
+    '<div class="sAfter"><small>Предложено</small>'+esc(String(r.after))+'</div>'+
+    (r.conflict?'<b class="sFlag">Есть расхождение</b>':r.already?'<b class="sFlag">Уже в общей версии</b>':'')+'</section>';
+  }).join('');
+ }
+ function view(signer,entry){
+  const {id}=entry,back=()=>inbox(signer);
+  const pane=page('Проверка правки',top(editionTime(entry.time))+'<h3 id="changeAuthor">Читаем предложение…</h3><div id="changeDesc"></div><div id="changeRows"></div><div id="approveArea"></div><div class="sTwo">'+action('declineOne','Отклонить')+action('waitOne','Отложить')+'</div><p class="syncWork" role="status"></p>',back);
+  const title=$('#changeAuthor'),detail=$('#changeDesc'),rowsBox=$('#changeRows'),approveArea=$('#approveArea'),decline=$('#declineOne');
+  $('#waitOne').onclick=back;
+  let duplicate=false;
+  decline.onclick=run(pane,async()=>{
+   if(!window.confirm(duplicate?'Убрать повтор из очереди?':'Отклонить предложение? Данные на устройстве автора останутся без изменений.'))return;
+   decline.disabled=true;
+   try{await admin(signer,'/dismiss',{ids:[id]});if(pane.isConnected)back()}finally{decline.disabled=false}
+  });
+  (async()=>{
+   const k=sessionKey;
+   const msg=await proposal(signer,id);if(!pane.isConnected)return;
+   title.textContent=msg.author;detail.innerHTML=desc('Изменено '+editionTime(msg.time)+'. Сверяем с общей версией…');
+   const current=await official(k);if(!pane.isConnected)return;
+   const rows=moderationDelta.review(current.book,msg.delta);
+   if(!rows.length)throw Error('Нет изменений для публикации.');
+   const conflict=rows.some(r=>r.conflict);
+   duplicate=rows.every(r=>r.already);
+   detail.innerHTML=desc('Сохранено '+editionTime(msg.time)+'. '+(msg.revision===current.revision?'':'Автор редактировал более раннюю копию. ')+
+      'Имя указано на устройстве автора.');
+   rowsBox.innerHTML=comparison(rows);
+   if(conflict){
+    approveArea.innerHTML='<p class="edWarning">Эти данные уже изменились или связанный профиль ещё не добавлен. Сначала проверьте предыдущие предложения. Противоречивую правку можно отклонить и исправить вручную.</p>';return;
+   }
+   if(duplicate){decline.textContent='Убрать повтор';approveArea.innerHTML=desc('Такие сведения уже есть в общей версии.');return}
+   const next=moderationDelta.apply(current.book,msg.delta);
+   approveArea.innerHTML=desc('На GitHub попадут только показанные изменения. Остальные предложения останутся в очереди.')+primary('yesPublish','Утвердить и опубликовать');
+   $('#yesPublish').onclick=run(pane,()=>publish(pane,signer,current.revision,next,[id],null));
+  })().catch(e=>{
+   if(!pane.isConnected)return;
+   if(title.textContent.startsWith('Читаем'))title.textContent='Не удалось открыть правку';
+   detail.textContent='';report(pane,Error(hasError(e)));
+  });
+ }
+ function own(signer){
+  const home=()=>adminDashboard(signer);
+  const pane=page('Мои изменения',top('Отдельный выпуск')+'<h3>Изменения на этом устройстве</h3><div id="localReview">Сверяем общую версию…</div><p class="syncWork" role="status"></p>'+action('cancelOwn','Вернуться'),home);
+  const area=$('#localReview');$('#cancelOwn').onclick=home;
+  (async()=>{
+   if(localIssues(sharedState,model()).length)throw Error('Сначала разберите расхождения в семейном архиве.');
+   const v=rev,k=sessionKey,current=await official(k);
+   if(!pane.isConnected)return;
+   const book=JSON.parse(JSON.stringify(model()));validateBook(book);
+   area.innerHTML=editionSummary(book,current.book);
+   const delta=moderationDelta.make(current.book,book);
+   if(!delta){area.innerHTML=desc('Нет местных изменений для публикации.');return}
+   const rows=moderationDelta.review(current.book,delta);
+   area.innerHTML+='<details class="sMine"><summary>Показать изменения · '+rows.length+'</summary>'+comparison(rows)+'</details>'+
+    '<p class="edWarning">Будет опубликована вся ваша текущая копия, включая ручные исправления и импорты. Проверьте список. Для одобрения чужой заявки вернитесь во «Входящие правки».</p>'+primary('yesPublish','Утвердить и опубликовать');
+   $('#yesPublish').onclick=run(pane,()=>publish(pane,signer,current.revision,book,[],v));
+  })().catch(e=>{area.textContent='';report(pane,e)});
+ }
+ async function publish(pane,signer,previous,book,ids,localRevision){
+  if(checkingFamily||writePending||!config||!sessionKey)throw Error('Дождитесь завершения текущей операции.');
+  const key=sessionKey,c=config,shared=sharedState,progress=pane.querySelector('.syncWork');
+  const check=()=>{
+   session(key);
+   if(!pane.isConnected||config!==c||shared!==sharedState||previous!==sharedState.revision||localRevision!==null&&rev!==localRevision)throw Error('Версия изменилась. Откройте подтверждение заново.');
+  };
+  check();checkingFamily=true;panel.inert=true;
+  let success=false,notice='';
+  try{
+   progress.textContent='Проверяем текущий выпуск…';pane.querySelector('#syncError').hidden=true;
+   const latest=await publication.latest();check();
+   if(latest.revision!==previous)throw Error('Версия изменилась. Обновите семейный архив.');
+   if(localRevision!==null&&(await get('current'))?.v!==localRevision)throw Error('Данные изменились в другой вкладке. Войдите ещё раз.');
+   progress.textContent='Подписываем и проверяем данные…';
+   const {entries,header}=await publication.files(book,signer,key,previous,true);check();
+   const blobs=[];
+   for(const hash of header.parts){
+    progress.textContent='Загружаем данные · '+(blobs.length+1)+' из '+header.parts.length;
+    const r=await admin(signer,'/part',{hash,data:b64(entries.get('drevo-'+hash+'.bin'))},c.url);check();
+    if(!/^[0-9a-f]{40}$/.test(r.sha))throw Error('Не удалось проверить загрузку части выпуска.');
+    blobs.push(r.sha);
+   }
+   progress.textContent='Сохраняем выпуск на GitHub…';
+   const ack=await admin(signer,'/publish',{previous,header,blobs,ids},c.url);
+   if(!ack.ok||ack.revision!==header.revision||!/^[0-9a-f]{40}$/.test(ack.commit))throw Error('Нет подтверждения от GitHub. Проверьте историю репозитория.');
+   success=true;
+   notice='GitHub принял выпуск · '+ack.commit.slice(0,7)+'. Дождитесь публикации GitHub Pages. Родные увидят изменения при следующем входе с интернетом.';
+   try{
+    check();
+    const d=await applyEdition(model(),book,header.revision,shared,key);
+    updatePeople(d.people,d.fams);initAlbum(d.pics);refreshIssueBadge();
+   }catch{notice+=' Снова войдите после обновления сайта, чтобы получить изменения на этом устройстве.'}
+  }finally{
+   checkingFamily=false;panel.inert=false;progress.textContent='';
+   if(success&&pane.isConnected&&sessionKey===key){
+    allTree();adminDashboard(signer,notice);
+   }
+  }
+ }
+ return {active,start,stop,prepare,schedule,account,authorForm,tools,bindDashboard};
+})();
+
+
 function installCover(){deviceEntry.init()}
 ;
 shade.addEventListener('click',e=>{if(e.target===shade&&!writePending)modalKind==='editor'?cancelProfileEdit():closePanel()});
@@ -5529,7 +6268,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)offerEditi
 
 <script id="yuch-pwa-loader">
 (()=>{
- const VERSION="drevo-0.8.4", REQUIRED=["./index.html","./album.bin","./family.json"];
+ const VERSION="drevo-0.9.0", REQUIRED=["./index.html","./album.bin","./family.json"];
  const set=(state,text)=>{document.documentElement.dataset.yuchOffline=state;document.documentElement.dataset.yuchOfflineDetail=text;};
  const workerVersion=controller=>new Promise(resolve=>{if(!controller)return resolve(null);const ch=new MessageChannel();const timeout=setTimeout(()=>{ch.port1.close();resolve(null);},1000);ch.port1.onmessage=e=>{clearTimeout(timeout);ch.port1.close();resolve(e.data);};try{controller.postMessage('YUCH_VERSION',[ch.port2]);}catch(e){clearTimeout(timeout);resolve(null);}});
  async function verify(reg){
