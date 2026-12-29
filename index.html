@@ -1307,7 +1307,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 </style>
-<meta name="yuch-version" content="drevo-0.9.2">
+<meta name="yuch-version" content="drevo-0.9.3">
 <meta name="theme-color" content="#132b30"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Древо">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png"><link rel="shortcut icon" href="./favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
@@ -1598,7 +1598,7 @@ function withoutPeople(book,ids,extraRefs=[]){
  const fixed=new Set((archiveData?.pinIndices||[17,77,78,79,102,231]).map(i=>archiveData?.fams?.[i]).filter(Boolean).map(f=>gPair(f.pair)));
  for(const f of book.fams){
   const pair=f.pair.filter(keep),children=f.children.filter(keep);
-  if(!pair.length||(!children.length&&pair.length<2))continue;
+  if(!pair.length||(!children.length&&(pair.length<2||!isSpousal(f))))continue;
   if(pair.length===1){
    const id=pair[0],was=singles.get(id);
    if(was){
@@ -1811,7 +1811,7 @@ function mergedBook(incoming){
   let q=allPics.get(v.id),ids=v.people.filter(i=>!q.people.includes(i));
   if(ids.length){q.people=q.people.concat(ids);tags+=ids.length}
  }
- const out=model(people,fams.filter(f=>f.children.length||f.pair.length===2),[...allPics.values()]);
+ const out=model(people,fams.filter(hasFamilyLink),[...allPics.values()]);
  validateBook(out);
  return {out,edgeChanges,spouseChanges,added:newIds.length,links:changes,conflicts,photos:allPics.size-here.pics.length,tags};
 }
@@ -2201,6 +2201,14 @@ function peopleResults(limit=60){
 // or both kinds of link. A parent-only row has no marriage or divorce.
 function isSpousal(f){
  return !!(f?.pair?.length===2&&(!f.coParents||f.marriage||f.end||f.divorce));
+}
+// A legacy parent group may remain after the last child moves or is removed.
+// It describes no link unless the adults are spouses (including a past marriage).
+// Project onto a new array only: indices in the original import are permanent.
+function hasFamilyLink(f){return f.children.length>0||isSpousal(f)}
+function linkedBook(book){
+ const fams=book.fams.filter(hasFamilyLink);
+ return fams.length===book.fams.length?book:{...book,fams};
 }
 function spousesOf(id){return [...new Set(unions(id).filter(isSpousal).flatMap(f=>f.pair.filter(n=>n!==id)))];}
 function spouseIssue(index,a,b){
@@ -4070,6 +4078,7 @@ const publication=(()=>{
  }
  async function files(modelData,signer,key,previous=0,automatic=false){
   validateBook(modelData);
+  modelData=linkedBook(modelData);
   const revision=Math.max(Date.now(),previous+1),iv=crypto.getRandomValues(new Uint8Array(12));
   const payload=encoder.encode(JSON.stringify(modelData));
   const bytes=new Uint8Array(await crypto.subtle.encrypt(aes(iv,'release-'+revision),key,payload));
@@ -4477,7 +4486,7 @@ async function checkShared(){
 }
 function communityBlock(){
  const state=sharedState,n=localIssues(state,model()).length;
- return '<section class="edBlock"><div class="edKicker">Древо 0.9.2</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
+ return '<section class="edBlock"><div class="edKicker">Древо 0.9.3</div><h3>Общая версия</h3><p>'+(state.revision?'Выпуск от '+editionTime(state.revision)+'<br>':'')+
  (publication.online()?esc(releaseStatus||'При каждом входе проверяем обновления.'):'В отдельном HTML-файле нет автоматических обновлений. Для общей версии откройте сайт семьи.')+'</p>'+
  (n?'<button class="assign edAlert" onclick="viewIssues()">Сравнить расхождения · '+n+'</button>':'')+
  (publication.online()?'<button class="assign" id="checkShared" onclick="checkShared()">Проверить обновления</button>':'')+
@@ -4981,7 +4990,7 @@ function gFold(book,aliases,original=null){
  const {unlinked,removedSpouses,...rest}=book;
  return {...rest,people,fams,pics,...linkHistory({people,fams},unlinked,aliases),...spouseHistory({people,fams},removedSpouses,aliases)};
 }
-function gRebase(old,local,next){return mergeRemovals(old,local,next)}
+function gRebase(old,local,next){return mergeRemovals(linkedBook(old),linkedBook(local),linkedBook(next))}
 function mergeLive(old,local,next){
  const aliases=gAliases(local,next);
  const prior=gFold(old,aliases),here=gFold(local,aliases,old),incoming=gFold(next,aliases);
@@ -5193,7 +5202,7 @@ function gApply(plan){
   if(f.end?.y&&!dest.end){dest.end=f.end;unions++}
   if(!dest.since&&dest.children.length&&kids.length)dest.since=dest.children.reduce((v,id)=>{const year=lookup.get(id).born.y;return year&&(!v||year<v)?year:v},0);
  }
- const clean=updatedFamilies(folded.people,people,fams.filter(f=>f.pair.length===2||f.children.length));
+ const clean=updatedFamilies(folded.people,people,fams.filter(hasFamilyLink));
  const out={people,fams:clean,pics:folded.pics,...removalInfo({...folded,people,fams:clean})};
  validateBook(out);
  if(!gComplete(out,archiveData))throw Error('Обнаружены пропуски исходных профилей. Изменения отменены.');
@@ -5316,7 +5325,7 @@ function gedReview(signer,plan,name,version,shared){
 function adminDashboard(signer,importInfo=""){
  const book=model(),n=localIssues(sharedState,book).length;
  showPanel('settings',hdr('Администратор','openManage()')+
- '<div class="pBody edPanel"><div class="edKicker">Древо 0.9.2</div>'+(importInfo?'<div class="gedOK" role="status">'+esc(importInfo)+'</div>':'')+'<button type="button" class="assign" id="adminGuide">'+ico('book',19)+'Руководство администратора</button>'+drevoSync.tools()+missingPhotoPanel()+'<h3>Новый выпуск</h3>'+
+ '<div class="pBody edPanel"><div class="edKicker">Древо 0.9.3</div>'+(importInfo?'<div class="gedOK" role="status">'+esc(importInfo)+'</div>':'')+'<button type="button" class="assign" id="adminGuide">'+ico('book',19)+'Руководство администратора</button>'+drevoSync.tools()+missingPhotoPanel()+'<h3>Новый выпуск</h3>'+
   gedAdminBlock('')+
  '<p>'+(sharedState.revision?'Изменения с '+editionTime(sharedState.revision):'Изменения с первой версии архива')+'</p>'+editionSummary(book,sharedState.base)+
  '<p>В этом выпуске '+humans(book.people.length)+' и '+book.pics.length+' фото. В ZIP войдут все ваши местные изменения. Для утверждения отдельной правки откройте входящие на семейном сайте.</p>'+
@@ -5350,11 +5359,11 @@ function adminDashboard(signer,importInfo=""){
    const {entries,header}=await publication.files(book,signer,sessionKey,sharedState.revision);
    if(!button.isConnected||!sessionKey)return;
    const zip=zipRelease(entries);
-   const name='Drevo-data-0.9.2-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
+   const name='Drevo-data-0.9.3-'+new Date(header.revision).toISOString().slice(0,19).replace(/[T:]/g,'-')+'-UPDATE.zip';
    showPanel('settings',hdr('Администратор','openManage()')+
     '<div class="pBody edPanel"><div class="edMedal">'+ico('check',28)+'</div><h3>Обновление готово</h3><p>'+editionTime(header.revision)+' · '+(zip.size/1048576).toLocaleString('ru-RU',{maximumFractionDigits:2})+' МБ</p>'+
     '<button class="primary switchMe" id="downloadRelease">Скачать ZIP</button><h3>Как опубликовать</h3>'+
-    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.9.2 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
+    '<ol class="edSteps"><li>Распакуйте ZIP. Внутри <b>family.json</b> и '+(entries.size===2?'файл':'файлы')+' <b>drevo-….bin</b>.</li><li>Скопируйте всё рядом с <b>index.html</b> версии 0.9.3 в папку репозитория. Замените <b>family.json</b>. Остальные файлы оставьте на месте.</li><li>В GitHub Desktop отправьте все изменения вместе через <b>Commit</b> и <b>Push origin</b>.</li></ol>'+
     '<p>После публикации откройте сайт и нажмите «Проверить обновления». Родные получат выпуск при следующем входе с интернетом.</p><button class="assign" onclick="openManage()">К семейному архиву</button></div>','Обновление готово');
    $('#downloadRelease').onclick=()=>exportHandle(zip,name);
   }catch(e){error.textContent=e.message||'Не удалось собрать выпуск. Проверьте память устройства.';error.hidden=false}
@@ -5768,7 +5777,8 @@ const moderationDelta=(()=>{
    if(key==='divorce'&&typeof f[key]==='boolean')continue;
    date(f[key]);
   }
-  verify(f.children.length||isSpousal(f),'Связь без участников.');
+  // Queued edits from older apps may include a well-formed but empty group.
+  // Its fields are still validated above before projecting both sides.
  }
  function checkPhoto(im,added){
   shape(im,added?['people','main','time','name','data']:['people','main']);
@@ -5785,6 +5795,7 @@ const moderationDelta=(()=>{
  function families(rows){
   const groups=new Map();
   for(const f of rows){
+   if(!hasFamilyLink(f))continue;
    const key=gPair(f.pair);
    if(!groups.has(key))groups.set(key,[]);
    groups.get(key).push(kin(f));
@@ -5844,6 +5855,9 @@ const moderationDelta=(()=>{
  function run(base,delta){
   shape(delta,['v','ops']);
   verify(delta.v===1&&Array.isArray(delta.ops)&&delta.ops.length>0&&delta.ops.length<=50000);
+  // Keep the row positions used when applying edits in sync with those used for review.
+  base=linkedBook(base);
+  const familyOps=new Map();
   const profiles=index(base.people),photos=index(base.pics),groups=families(base.fams);
   const gone=new Set(base.removed||[]),retired=new Set([...(archiveData?.retiredPhotos||[]),...(archiveData?.pics||[]).map(pic=>pic.id)]);
   const seen=new Set(),fieldsTouched=new Set(),personsTouched=new Set();
@@ -5869,7 +5883,9 @@ const moderationDelta=(()=>{
     for(const arr of [b,a]){
      verify(Array.isArray(arr));for(const f of arr)checkFamily(f,id);
     }
-    verify((a.length||b.length)&&a.length<=Math.max(1,b.length));
+    const prior=b.filter(hasFamilyLink),next=a.filter(hasFamilyLink);
+    verify((a.length||b.length)&&next.length<=Math.max(1,prior.length));
+    if(!equal(prior,next))familyOps.set(id,{prior,next});
    }else if(t==='photo'){
     verify(typeof id==='string'&&/^[a-zA-Z0-9_-]{3,64}$/.test(id)&&(a!==null||b!==null));
     if(b!==null)checkPhoto(b,false);
@@ -5918,8 +5934,10 @@ const moderationDelta=(()=>{
      people.set(id,q);
     }
    }else if(t==='family'){
-    const current=groups.get(id)||[];
-    if(record('Семья · '+names((current[0]||a[0]||b[0])?.pair||[]),famText(current),famText(a),b,current,a))replaced.set(id,copy(a));
+    const pairEdit=familyOps.get(id);
+    if(!pairEdit)continue;
+    const {prior,next}=pairEdit,current=groups.get(id)||[];
+    if(record('Семья · '+names((current[0]||next[0]||prior[0])?.pair||[]),famText(current),famText(next),prior,current,next))replaced.set(id,copy(next));
    }else{
     const im=photos.get(id);
     const current=!im?null:b?tags(im):{...tags(im),...pick(im,['time','name','data'])};
@@ -6323,7 +6341,11 @@ const drevoSync=(()=>{
    title.textContent=msg.author;detail.innerHTML=desc('Изменено '+editionTime(msg.time)+'. Сверяем с общей версией…');
    const current=await official(k);if(!pane.isConnected)return;
    const rows=moderationDelta.review(current.book,msg.delta);
-   if(!rows.length)throw Error('Нет изменений для публикации.');
+   if(!rows.length){
+    duplicate=true;decline.textContent='Убрать повтор';
+    detail.textContent='В этой заявке нет изменений профилей, родственных связей или фотографий. Публикация не требуется.';
+    return;
+   }
    const conflict=rows.some(r=>r.conflict);
    duplicate=rows.every(r=>r.already);
    detail.innerHTML=desc('Сохранено '+editionTime(msg.time)+'. '+(msg.revision===current.revision?'':'Автор редактировал более раннюю копию. ')+
@@ -6350,7 +6372,8 @@ const drevoSync=(()=>{
    if(localIssues(sharedState,model()).length)throw Error('Сначала разберите расхождения в семейном архиве.');
    const v=rev,k=sessionKey,current=await official(k);
    if(!pane.isConnected)return;
-   const book=JSON.parse(JSON.stringify(model()));validateBook(book);
+   const snapshot=JSON.parse(JSON.stringify(model()));validateBook(snapshot);
+   const book=linkedBook(snapshot);
    area.innerHTML=editionSummary(book,current.book);
    const delta=moderationDelta.make(current.book,book);
    if(!delta){area.innerHTML=desc('Нет местных изменений для публикации.');return}
@@ -6511,7 +6534,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)offerEditi
 
 <script id="yuch-pwa-loader">
 (()=>{
- const VERSION="drevo-0.9.2", REQUIRED=["./index.html","./album.bin","./family.json"];
+ const VERSION="drevo-0.9.3", REQUIRED=["./index.html","./album.bin","./family.json"];
  const set=(state,text)=>{document.documentElement.dataset.yuchOffline=state;document.documentElement.dataset.yuchOfflineDetail=text;};
  const workerVersion=controller=>new Promise(resolve=>{if(!controller)return resolve(null);const ch=new MessageChannel();const timeout=setTimeout(()=>{ch.port1.close();resolve(null);},1000);ch.port1.onmessage=e=>{clearTimeout(timeout);ch.port1.close();resolve(e.data);};try{controller.postMessage('YUCH_VERSION',[ch.port2]);}catch(e){clearTimeout(timeout);resolve(null);}});
  async function verify(reg){
